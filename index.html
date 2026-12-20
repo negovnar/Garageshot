@@ -110,3 +110,1121 @@
 
       <div class="grid grid-cols-1 gap-2.5 pt-1">
         <button id="btnEnterDealer" onclick="window.app.enterDealer()" class="w-full rounded-xl bg-gradient-to-r from-red-700 to-red-600 py-3 font-display text-base font-bold uppercase tracking-wider text-white hover:from-red-600 hover:to-red-500 shadow-[0_0_20px_rgba(220,38,38,0.28)] transition active:scale-[0.99]">
+          🔒 Создать / Войти в Панель Дилера
+        </button>
+        <button id="btnEnterTable" onclick="window.app.enterTable()" class="w-full rounded-xl border border-yellow-500/70 bg-zinc-900/90 py-3 font-display text-base font-bold uppercase tracking-wider text-yellow-300 hover:bg-yellow-500/15 transition active:scale-[0.99]">
+          📺 Открыть Общий стол (для Discord)
+        </button>
+        <button id="btnEnterPlayer" onclick="window.app.enterPlayer()" class="w-full rounded-xl bg-gradient-to-r from-yellow-500 to-amber-500 py-3 font-display text-base font-bold uppercase tracking-wider text-black hover:from-yellow-400 hover:to-amber-400 shadow-[0_0_18px_rgba(234,179,8,0.25)] transition active:scale-[0.99]">
+          🎯 Войти как Игрок
+        </button>
+      </div>
+
+      <p id="lobbyError" class="hidden text-center text-xs text-red-400 font-medium bg-red-950/40 border border-red-800/60 rounded-lg py-2 px-3"></p>
+
+      <div class="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+        <span>Без лимита игроков • Realtime</span>
+        <button onclick="window.app.startLocalDemo()" class="text-zinc-400 underline hover:text-yellow-300">Локальный тест</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ОСНОВНАЯ ОБОЛОЧКА -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 border-b border-zinc-800/90 bg-[#0a0b0d]/95 backdrop-blur-md">
+      <div class="mx-auto flex max-w-[1700px] items-center justify-between gap-2 px-3 py-2 sm:px-4">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-yellow-500/60 bg-yellow-500/10 text-yellow-400 font-display font-bold text-sm">GR</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display text-base sm:text-lg font-bold uppercase text-yellow-400 truncate">Гаражшот</span>
+              <button onclick="window.app.copyRoomCode()" id="hdrRoomBadge" class="rounded bg-zinc-900 border border-yellow-500/40 px-1.5 py-0.5 font-mono text-[10px] font-bold text-yellow-300 hover:bg-zinc-800">КОД</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px] text-zinc-400 truncate">
+              <span id="hdrRoleBadge" class="font-bold text-zinc-200 uppercase">—</span>
+              <span>•</span>
+              <span id="hdrModeText">Классика</span>
+              <span>•</span>
+              <span id="hdrSyncBadge" class="text-emerald-400">● онлайн</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-mono">
+            Р<strong id="hdrRound" class="text-yellow-400">1</strong>/3
+          </span>
+          <button onclick="window.app.leaveToLobby()" class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-300 hover:border-red-500 hover:text-red-300 transition">
+            Сменить режим
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. ОБЩИЙ СТОЛ -->
+    <main id="tableView" class="hidden mx-auto w-full max-w-[1700px] flex-1 p-3 sm:p-5 space-y-4">
+      <div id="tEventBanner" class="garage-card-gold rounded-2xl px-4 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3 animate-banner">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="text-2xl sm:text-3xl shrink-0" id="tEventIcon">🔫</span>
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-widest text-yellow-500">Последнее событие за столом</div>
+            <div id="tEventText" class="font-display text-lg sm:text-2xl font-bold text-white leading-tight break-words">Ожидание начала партии...</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="tSawBadge" class="hidden rounded-lg bg-red-900/90 border border-red-400 px-3 py-1 text-xs font-bold uppercase text-red-100 animate-pulse">🪚 Ножовка x2</span>
+          <span id="tTurnBadge" class="rounded-lg bg-zinc-950 border border-yellow-500/50 px-3 py-1 font-display text-sm font-bold uppercase text-yellow-300">Ход: —</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div class="garage-card rounded-2xl p-4 lg:col-span-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-amber-500">Активная аномалия</span>
+              <span id="tModePill" class="rounded-full bg-zinc-900 border border-zinc-700 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-300">Классика 3 раунда</span>
+            </div>
+            <h2 id="tAnomalyTitle" class="font-display text-2xl sm:text-3xl font-bold text-yellow-300 mt-1">— Без аномалии —</h2>
+            <p id="tAnomalyDesc" class="text-sm text-zinc-300 mt-1.5 leading-relaxed">Дилер определяет правила на старт партии.</p>
+          </div>
+        </div>
+
+        <div class="garage-card-red rounded-2xl p-4 lg:col-span-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-red-300">Патронник</span>
+            <div class="flex items-center gap-2 font-mono text-sm font-bold">
+              <span class="rounded-lg bg-red-950/90 border border-red-600/70 px-3 py-0.5 text-red-300">● Боевых: <span id="tLiveCount">0</span></span>
+              <span class="rounded-lg bg-blue-950/90 border border-blue-600/70 px-3 py-0.5 text-blue-300">○ Холостых: <span id="tBlankCount">0</span></span>
+            </div>
+          </div>
+
+          <div id="tChamberView" class="my-3 flex flex-wrap items-center gap-2 min-h-[54px] rounded-xl bg-zinc-950/90 border border-zinc-800 p-3"></div>
+
+          <div class="flex items-center justify-between text-xs text-zinc-400 font-mono">
+            <span>Осталось в ленте: <strong id="tShellsLeft" class="text-yellow-400">0</strong></span>
+            <span id="tChamberStateLabel" class="uppercase text-[10px] tracking-wider text-zinc-500">Порядок скрыт</span>
+            <span>Выстрелено: <strong id="tShellsFired" class="text-zinc-200">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-lg font-bold uppercase tracking-wider text-zinc-200">Игроки за столом (<span id="tPlayerCount">0</span>)</h3>
+          <span class="text-[11px] font-mono text-zinc-500">Без спойлеров • Realtime</span>
+        </div>
+        <div id="tPlayersGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+      </div>
+
+      <div class="garage-card rounded-2xl p-3.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2">📋 Лента событий</div>
+        <div id="tLogBox" class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 max-h-36 overflow-y-auto text-xs font-mono text-zinc-300"></div>
+      </div>
+    </main>
+
+    <!-- 2. ПАНЕЛЬ ДИЛЕРА -->
+    <main id="dealerView" class="hidden mx-auto w-full max-w-2xl flex-1 flex flex-col pb-20">
+      <nav class="sticky top-[53px] z-30 border-b border-zinc-800 bg-[#0d0e11]/95 backdrop-blur-md px-2 py-2 flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="window.app.setDealerTab('table')" data-dtab="table" class="dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-yellow-500 text-black">Стол</button>
+        <button onclick="window.app.setDealerTab('chamber')" data-dtab="chamber" class="dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-zinc-900 text-zinc-300 border border-zinc-700">Патронник</button>
+        <button onclick="window.app.setDealerTab('players')" data-dtab="players" class="dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-zinc-900 text-zinc-300 border border-zinc-700">Игроки</button>
+        <button onclick="window.app.setDealerTab('pager')" data-dtab="pager" class="dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-zinc-900 text-zinc-300 border border-zinc-700">Пейджер</button>
+        <button onclick="window.app.setDealerTab('traitor')" data-dtab="traitor" class="dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-zinc-900 text-zinc-300 border border-zinc-700">Предатель</button>
+      </nav>
+
+      <div class="p-3 space-y-3">
+        <section id="dtab-table" class="dtab-panel space-y-3">
+          <div class="garage-card-gold rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-yellow-500">Режим партии</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="dModeClassic" onclick="window.app.setMode('classic')" class="rounded-xl py-3 text-xs font-bold uppercase transition">Классика (3 раунда)</button>
+              <button id="dModeTraitor" onclick="window.app.setMode('traitor')" class="rounded-xl py-3 text-xs font-bold uppercase transition">Подкупивший Дилера</button>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
+              <span class="text-xs font-bold uppercase text-zinc-300">Текущий раунд</span>
+              <div class="flex items-center gap-3">
+                <button onclick="window.app.changeRound(-1)" class="h-10 w-10 rounded-xl bg-zinc-800 text-lg font-bold active:scale-95">-</button>
+                <span class="font-mono text-xl font-bold text-yellow-400"><span id="dRound">1</span> / 3</span>
+                <button onclick="window.app.changeRound(1)" class="h-10 w-10 rounded-xl bg-zinc-800 text-lg font-bold active:scale-95">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="garage-card rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Аномалия (1–9)</span>
+              <button onclick="window.app.rollAnomaly()" class="rounded-lg bg-yellow-500 px-3 py-1.5 text-xs font-bold text-black active:scale-95">🎲 Случайная</button>
+            </div>
+            <select id="dAnomalySelect" onchange="window.app.setAnomaly(this.value)" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2.5 text-sm text-yellow-200"></select>
+            <p id="dAnomalyDesc" class="text-xs text-zinc-400 leading-relaxed"></p>
+          </div>
+
+          <div class="garage-card rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Видимость на Общем столе</div>
+            <div class="grid grid-cols-1 gap-2">
+              <button id="dBtnCardsVis" onclick="window.app.toggleCardsVisibility()" class="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-3 text-xs font-bold uppercase"></button>
+              <select id="dChamberVis" onchange="window.app.setChamberVisibility(this.value)" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2.5 text-xs font-bold text-zinc-200">
+                <option value="hidden">Патроны: числа видны, порядок скрыт</option>
+                <option value="blind">Патроны: скрыть полностью (? / ?)</option>
+                <option value="open">Патроны: открыть порядок всем</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="garage-card rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Чей сейчас ход</div>
+            <div class="flex gap-2">
+              <select id="dTurnSelect" onchange="window.app.setTurn(this.value)" class="flex-1 rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2.5 text-sm text-white"></select>
+              <button onclick="window.app.nextTurn()" class="rounded-xl bg-zinc-800 px-4 py-2.5 text-xs font-bold text-yellow-300 active:scale-95">След. →</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="dtab-chamber" class="dtab-panel hidden space-y-3">
+          <div class="garage-card-red rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-display text-base font-bold uppercase text-red-300">Очередь патронов</span>
+              <span class="font-mono text-xs text-zinc-400">Клик — сменить Б/Х</span>
+            </div>
+
+            <div id="dChamberView" class="flex flex-wrap gap-2 min-h-[52px] rounded-xl bg-zinc-950 border border-zinc-800 p-3"></div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="window.app.addShell('live')" class="rounded-xl bg-red-950/90 border border-red-600 py-3 text-xs font-bold text-red-200 active:scale-95">+ ● Боевой</button>
+              <button onclick="window.app.addShell('blank')" class="rounded-xl bg-blue-950/90 border border-blue-600 py-3 text-xs font-bold text-blue-200 active:scale-95">+ ○ Холостой</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <button onclick="window.app.shuffleChamber()" class="rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 font-semibold">🔀 Мешать</button>
+              <button onclick="window.app.loadDoubles28()" class="rounded-xl border border-amber-600/80 bg-amber-950/60 py-2.5 font-bold text-amber-200">28 дубли</button>
+              <button onclick="window.app.clearChamber()" class="rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-zinc-300">Очистить</button>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-red-900/40">
+              <input id="dCfgLive" type="number" min="0" max="20" value="3" class="w-14 rounded-lg bg-zinc-950 border border-red-700 px-2 py-2 text-center font-mono text-sm text-red-300" />
+              <span class="text-red-400 font-bold">●</span>
+              <input id="dCfgBlank" type="number" min="0" max="20" value="3" class="w-14 rounded-lg bg-zinc-950 border border-blue-700 px-2 py-2 text-center font-mono text-sm text-blue-300" />
+              <span class="text-blue-400 font-bold">○</span>
+              <button onclick="window.app.loadRandomChamber()" class="flex-1 rounded-xl bg-yellow-500 py-2.5 text-xs font-bold text-black active:scale-95">Зарядить случайно</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+              <button onclick="window.app.invertShell()" class="rounded-xl bg-purple-950/80 border border-purple-500 py-3 font-bold text-purple-200 active:scale-95">⇄ Инвертор</button>
+              <button onclick="window.app.ejectShellBeer()" class="rounded-xl bg-amber-950/80 border border-amber-500 py-3 font-bold text-amber-200 active:scale-95">🍺 Пиво</button>
+              <button id="dBtnSaw" onclick="window.app.toggleSaw()" class="rounded-xl border border-red-500 bg-zinc-900 py-3 font-bold text-red-300 active:scale-95">🪚 Ножовка</button>
+            </div>
+          </div>
+
+          <div class="garage-card rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-yellow-400">Произвести выстрел (авто-учёт Бурмалдака)</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label class="text-[10px] text-zinc-400 uppercase">Кто стреляет</label>
+                <select id="dShooterSelect" class="mt-1 w-full rounded-xl bg-zinc-950 border border-zinc-700 px-2.5 py-2.5 text-white"></select>
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400 uppercase">В кого</label>
+                <select id="dTargetSelect" class="mt-1 w-full rounded-xl bg-zinc-950 border border-zinc-700 px-2.5 py-2.5 text-white"></select>
+              </div>
+            </div>
+            <button onclick="window.app.dealerFireShot()" class="w-full rounded-xl bg-red-700 py-3.5 font-display text-lg font-bold uppercase tracking-wider text-white hover:bg-red-600 active:scale-[0.98]">
+              🔥 ВЫСТРЕЛИТЬ
+            </button>
+          </div>
+        </section>
+
+        <section id="dtab-players" class="dtab-panel hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-display text-base font-bold uppercase text-yellow-400">Игроки (<span id="dPlayerCount">0</span>)</span>
+            <div class="flex gap-1.5">
+              <button onclick="window.app.assignRandomRoles()" class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold">🎲 Роли</button>
+              <button onclick="window.app.addBotPlayer()" class="rounded-lg border border-emerald-700/70 bg-emerald-950/40 px-2.5 py-1.5 text-xs font-semibold text-emerald-300">+ Игрок</button>
+            </div>
+          </div>
+          <div id="dPlayersList" class="space-y-3"></div>
+        </section>
+
+        <section id="dtab-pager" class="dtab-panel hidden space-y-3">
+          <div class="garage-card rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-purple-300">📟 Личный пейджер игроку</div>
+            <select id="dMsgPlayer" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2.5 text-sm text-white"></select>
+            <textarea id="dMsgInput" rows="2" placeholder="Ответ на Телефон, подсказка или сообщение..." class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-white"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="window.app.sendPrivateMsg()" class="rounded-xl bg-purple-700 py-2.5 text-xs font-bold text-white active:scale-95">Отправить</button>
+              <button onclick="window.app.sendCurrentShellToPlayer()" class="rounded-xl border border-purple-500/70 bg-purple-950/50 py-2.5 text-xs font-bold text-purple-200 active:scale-95">🔍 Послать патрон</button>
+            </div>
+            <button onclick="window.app.rollPhoneMood()" class="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-2 text-xs font-semibold text-zinc-300">☎️ Случайное настроение для Телефона</button>
+          </div>
+
+          <div class="garage-card-gold rounded-xl p-4 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-yellow-400">⚡ Авантюры и рандом</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button onclick="window.app.triggerGamble('rr')" class="rounded-xl border border-red-800/70 bg-red-950/40 p-3 text-left"><strong class="text-red-300">1 ХП Рулетка</strong><br><span class="text-[10px] text-zinc-400">Всем живым 1 ХП</span></button>
+              <button onclick="window.app.triggerGamble('card_hp')" class="rounded-xl border border-yellow-700/70 bg-yellow-950/30 p-3 text-left"><strong class="text-yellow-300">Карта за ХП</strong><br><span class="text-[10px] text-zinc-400">Всем +карта, -1 ХП</span></button>
+              <button onclick="window.app.rollDice()" class="rounded-xl border border-zinc-700 bg-zinc-900 py-3 font-bold">🎲 Кубик d6</button>
+              <button onclick="window.app.flipCoin()" class="rounded-xl border border-zinc-700 bg-zinc-900 py-3 font-bold">🪙 Монетка</button>
+            </div>
+          </div>
+
+          <div class="garage-card rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase text-zinc-400">Журнал стола</span>
+              <button onclick="window.app.clearLog()" class="text-[11px] text-zinc-500">Очистить</button>
+            </div>
+            <div id="dLogBox" class="max-h-48 overflow-y-auto space-y-1 text-[11px] font-mono text-zinc-300"></div>
+          </div>
+        </section>
+
+        <section id="dtab-traitor" class="dtab-panel hidden space-y-3">
+          <div class="garage-card-red rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-red-300">🕵️ Подкупивший Дилера</div>
+            <select id="dTraitorSelect" onchange="window.app.setTraitor(this.value)" class="w-full rounded-xl bg-zinc-950 border border-red-800 px-3 py-2.5 text-sm text-red-200"></select>
+            <button onclick="window.app.pickRandomTraitor()" class="w-full rounded-xl bg-red-800 py-2.5 text-xs font-bold text-white active:scale-95">🎲 Выбрать предателя случайно</button>
+          </div>
+
+          <div class="garage-card rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-300">🗳 Текущее голосование</span>
+              <button onclick="window.app.clearVotes()" class="text-[11px] text-zinc-500 hover:text-zinc-300">Сбросить</button>
+            </div>
+            <div id="dVotesList" class="space-y-1.5 text-xs font-mono text-zinc-300"></div>
+            <button onclick="window.app.applyVotesOutcome()" class="w-full rounded-xl bg-gradient-to-r from-red-700 to-amber-700 py-3 font-display text-sm font-bold uppercase tracking-wider text-white active:scale-[0.98]">
+              ⚖️ Применить исход голосования
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 3. ИГРОК -->
+    <main id="playerView" class="hidden mx-auto w-full max-w-2xl flex-1 p-3 sm:p-4 space-y-3 pb-10">
+      <div id="playerPagerBox" class="hidden rounded-2xl border-2 border-purple-500 bg-purple-950/60 p-4 shadow-[0_0_24px_rgba(168,85,247,0.3)]">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-widest text-purple-300">📟 Личное сообщение от Дилера</div>
+            <div id="playerPagerText" class="mt-1 text-sm font-semibold text-white whitespace-pre-line"></div>
+          </div>
+          <button onclick="window.app.dismissPager()" class="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-zinc-200">Ок</button>
+        </div>
+      </div>
+
+      <div class="garage-card rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase text-yellow-500 font-bold truncate" id="pAnomalyTitle">— Без аномалии —</div>
+          <div class="font-mono text-zinc-300 mt-0.5">
+            ● <strong id="pLiveCount" class="text-red-400">?</strong> • ○ <strong id="pBlankCount" class="text-blue-400">?</strong> • Лента: <strong id="pShellsLeft" class="text-yellow-300">0</strong>
+          </div>
+        </div>
+        <span id="pTurnBadge" class="shrink-0 rounded-lg bg-zinc-950 border border-zinc-700 px-2.5 py-1 text-[10px] font-bold uppercase text-zinc-300">Ход: —</span>
+      </div>
+
+      <div class="garage-card-gold rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <h2 id="myNameDisplay" class="font-display text-2xl font-bold text-white leading-none">Игрок</h2>
+              <span id="myTraitorBadge" class="hidden rounded bg-red-800 border border-red-400 px-2 py-0.5 text-[10px] font-bold uppercase text-red-100">Подкупивший</span>
+              <span id="myPeacefulBadge" class="hidden rounded bg-emerald-950 border border-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300">Мирный</span>
+              <span id="myCuffedBadge" class="hidden rounded bg-zinc-800 border border-zinc-500 px-2 py-0.5 text-[10px] font-bold text-zinc-200">⛓️ Наручники</span>
+            </div>
+            <div class="mt-1.5 text-xs font-bold text-yellow-400">Роль: <span id="myRoleName">Без роли</span></div>
+            <p id="myRoleDesc" class="text-[11px] text-zinc-300 mt-0.5 leading-snug"></p>
+          </div>
+          <div class="text-right font-mono text-xs shrink-0 space-y-1">
+            <div class="rounded bg-zinc-950 border border-zinc-700 px-2 py-0.5 text-yellow-300">🏆 <span id="myWins">0</span></div>
+            <div class="rounded bg-zinc-950 border border-purple-700/60 px-2 py-0.5 text-purple-300">⭐ <span id="mySuper">0</span></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-xl bg-zinc-950/90 border border-zinc-800 px-3 py-2.5">
+          <div id="myHpBar" class="flex items-center gap-1.5 flex-wrap"></div>
+          <span id="myHpText" class="font-mono text-sm font-bold text-white">4 / 4</span>
+        </div>
+
+        <div id="myQuestBox" class="hidden rounded-xl border border-amber-500/60 bg-amber-950/35 p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-amber-400">📜 Секретное задание</div>
+            <div id="myQuestText" class="text-xs text-white mt-0.5"></div>
+          </div>
+          <button onclick="window.app.reportQuestDone()" class="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-black">Сдать</button>
+        </div>
+      </div>
+
+      <div class="garage-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-display text-sm font-bold uppercase tracking-wider text-zinc-200">Мои карты</span>
+          <span id="myCardsCount" class="text-xs font-mono text-zinc-400">0 шт.</span>
+        </div>
+        <div id="myCardsGrid" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+      </div>
+
+      <div class="garage-card rounded-2xl p-4 space-y-2.5">
+        <div class="font-display text-sm font-bold uppercase tracking-wider text-yellow-400">Действия</div>
+        <button onclick="window.app.playerShootSelf()" class="w-full rounded-xl border border-blue-500/70 bg-blue-950/60 py-3 font-display text-base font-bold uppercase text-blue-200 active:scale-[0.99]">
+          🎯 Выстрелить в себя
+        </button>
+        <div class="flex gap-2">
+          <select id="pTargetSelect" class="flex-1 rounded-xl bg-zinc-950 border border-zinc-700 px-3 text-sm text-white"></select>
+          <button onclick="window.app.playerShootTarget()" class="rounded-xl bg-red-700 px-4 py-3 font-display text-sm font-bold uppercase text-white active:scale-[0.98]">
+            💥 Выстрел
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <button onclick="window.app.playerRollDice()" class="rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 font-bold">🎲 d6</button>
+          <button onclick="window.app.playerFlipCoin()" class="rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 font-bold">🪙 Монета</button>
+          <button id="btnPlayerVote" onclick="window.app.openVoteModal()" class="rounded-xl border border-red-700/80 bg-red-950/60 py-2.5 font-bold text-red-200">🗳 Голос</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- МОДАЛКА ГОЛОСОВАНИЯ -->
+  <div id="voteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="garage-card-red w-full max-w-sm rounded-2xl p-5 space-y-3 text-center">
+      <h3 class="font-display text-xl font-bold uppercase text-red-400">🗳 Голосование</h3>
+      <p class="text-xs text-zinc-300">Кого вы считаете Подкупившим Дилера? Ошибка стоит жизни!</p>
+      <select id="voteTargetSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2.5 text-sm text-white"></select>
+      <div class="flex gap-2 pt-1">
+        <button onclick="window.app.submitPlayerVote()" class="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white">Отправить голос</button>
+        <button onclick="window.app.closeVoteModal()" class="flex-1 rounded-xl bg-zinc-800 py-2.5 text-xs text-zinc-300">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА СООБЩЕНИЯ -->
+  <div id="msgModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="garage-card-gold w-full max-w-sm rounded-2xl p-5 space-y-3 text-center">
+      <h3 id="msgTitle" class="font-display text-lg font-bold uppercase text-yellow-400"></h3>
+      <p id="msgBody" class="text-xs leading-relaxed text-zinc-200 whitespace-pre-line"></p>
+      <button onclick="document.getElementById('msgModal').classList.add('hidden'); document.getElementById('msgModal').classList.remove('flex');" class="rounded-xl bg-yellow-500 px-6 py-2 text-xs font-bold text-black">Понятно</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const ANOMALIES = [
+      { id: 1, title: '№1. Закрытые карты', desc: 'Карты не вскрываются все 3 раунда.' },
+      { id: 2, title: '№2. Полная темнота', desc: 'Не вскрываются ни карты, ни патроны.' },
+      { id: 3, title: '№3. Урезанный максимум', desc: 'Максимум ХП понижается на 1 (текущее ХП сохраняется).' },
+      { id: 4, title: '№4. Сверхкрепкие сигареты', desc: '1-я спасает. Со 2-й+ куб d6: 3–6 ок, 2 = -1 ХП, 1 = смерть.' },
+      { id: 5, title: '№5. Без снаряжения', desc: 'Нет Фонарика, Ножовки и Сигарет.' },
+      { id: 6, title: '№6. Без карт', desc: 'В игре отсутствуют карты.' },
+      { id: 7, title: '№7. Без инвертора', desc: 'Отсутствует Инвертор.' },
+      { id: 8, title: '№8. Налог на трусость', desc: 'Не стрелял в себя за раунд → след. раунд floor(ХП / 2).' },
+      { id: 9, title: '№9. Бесконечный инвертор и монета', desc: 'Бесконечный инвертор + 1 раз за обойму монета: орёл=отразить, решка=x2.' }
+    ];
+
+    const ROLES = [
+      { id: 'none', name: 'Без роли', desc: 'Стандартные правила.' },
+      { id: 'burmaldak', name: 'Бурмалдак', desc: 'Холостой в себя: +1 ХП. Холостой в соперника: сам теряет 1 ХП.' },
+      { id: 'punk', name: 'Пунк', desc: 'Монета при выстреле в себя (орёл = отмена). Обмен карт и ХП на пиво (можно в 0).' },
+      { id: 'junkie', name: 'Наркоман', desc: 'Монета от летала только после перекура. 1/6 промах по чужому. Без курения 2 хода: -ХП и скип.' },
+      { id: 'boss', name: 'Босс', desc: 'Отменяет действие карты 1 раз за круг.' },
+      { id: 'pickpocket', name: 'Карлик-карманник', desc: 'Макс. 2 карты, любая может своровать карту.' }
+    ];
+
+    const CARDS = [
+      { id: 'cig', name: 'Сигареты', icon: '🚬', desc: '+1 ХП' },
+      { id: 'phone', name: 'Телефон', icon: '☎️', desc: 'Запрос подсказки у Дилера' },
+      { id: 'inv', name: 'Инвертор', icon: '⇄', desc: 'Холостой ↔ Боевой' },
+      { id: 'lens', name: 'Лупа', icon: '🔍', desc: 'Посмотреть текущий патрон' },
+      { id: 'flash', name: 'Фонарик', icon: '🔦', desc: 'Забрать карту оппонента' },
+      { id: 'beer', name: 'Пиво', icon: '🍺', desc: 'Сбросить текущий патрон' },
+      { id: 'saw', name: 'Ножовка', icon: '🪚', desc: 'x2 урон за выстрел' },
+      { id: 'cuffs', name: 'Наручники', icon: '⛓️', desc: 'Оппонент пропускает ход' }
+    ];
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJC9kOYw_QHoFcdP3G4u11PaxH1yE6Fv4",
+      authDomain: "garage-shot-a28d7.firebaseapp.com",
+      projectId: "garage-shot-a28d7",
+      storageBucket: "garage-shot-a28d7.firebasestorage.app",
+      messagingSenderId: "973015176968",
+      appId: "1:973015176968:web:c3f274d58840ef6055bebd"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const db = getFirestore(fbApp);
+
+    let roomUnsub = null, isLocal = false;
+    let session = { roomCode: '', mode: 'table', myPlayerId: '', dealerTab: 'table' };
+    let state = createEmptyRoom('GARAGE', '1234');
+
+    function createEmptyRoom(code, pin) {
+      return {
+        code,
+        pin: pin || '1234',
+        gameMode: 'classic',
+        round: 1,
+        anomalyId: 0,
+        chamber: [],
+        firedCount: 0,
+        chamberVis: 'hidden',
+        cardsVis: 'open',
+        sawActive: false,
+        turnPlayerId: '',
+        traitorId: '',
+        votes: {},
+        lastEvent: { icon: '🔫', text: `Комната ${code} открыта. Ожидание Дилера...` },
+        players: [],
+        log: [`Комната ${code} создана.`],
+        updatedAt: Date.now()
+      };
+    }
+
+    const roomRef = (code) => doc(db, 'rooms', code);
+
+    function showErr(msg) {
+      const el = document.getElementById('lobbyError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function clearErr() {
+      const el = document.getElementById('lobbyError');
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+
+    function showMsg(title, body) {
+      document.getElementById('msgTitle').textContent = title;
+      document.getElementById('msgBody').textContent = body;
+      const m = document.getElementById('msgModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function setEvent(icon, text) {
+      state.lastEvent = { icon, text };
+      const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      state.log = state.log || [];
+      state.log.unshift(`[${t}] ${icon} ${text}`);
+      if (state.log.length > 40) state.log.pop();
+    }
+
+    async function sync() {
+      state.updatedAt = Date.now();
+      if (isLocal) { render(); return; }
+      try {
+        await setDoc(roomRef(session.roomCode), state);
+      } catch (e) {
+        console.error(e);
+        showErr('Ошибка записи в Firestore: ' + (e?.message || e));
+      }
+    }
+
+    function subscribe(code) {
+      if (roomUnsub) roomUnsub();
+      roomUnsub = onSnapshot(roomRef(code), (snap) => {
+        if (!snap.exists()) return;
+        state = Object.assign(createEmptyRoom(code, state.pin), snap.data());
+        state.players = Array.isArray(state.players) ? state.players : [];
+        state.chamber = Array.isArray(state.chamber) ? state.chamber : [];
+        state.log = Array.isArray(state.log) ? state.log : [];
+        render();
+      }, (err) => {
+        console.error(err);
+        document.getElementById('hdrSyncBadge').textContent = '● ошибка';
+      });
+    }
+
+    function enterUI() {
+      clearErr();
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('hdrRoomBadge').textContent = session.roomCode;
+      document.getElementById('hdrSyncBadge').textContent = isLocal ? '● локально' : '● онлайн';
+      document.getElementById('tableView').classList.toggle('hidden', session.mode !== 'table');
+      document.getElementById('dealerView').classList.toggle('hidden', session.mode !== 'dealer');
+      document.getElementById('playerView').classList.toggle('hidden', session.mode !== 'player');
+      document.getElementById('hdrRoleBadge').textContent =
+        session.mode === 'dealer' ? '🔒 ДИЛЕР' : session.mode === 'table' ? '📺 СТОЛ' : '🎯 ИГРОК';
+      render();
+    }
+
+    function executeShot(sid, tid) {
+      if (!state.chamber.length) return showMsg('Обойма пуста', 'Сначала зарядите патроны.');
+      const shooter = state.players.find(p => p.id === sid);
+      const target = state.players.find(p => p.id === tid);
+      if (!shooter || !target) return;
+
+      const shell = state.chamber.shift();
+      state.firedCount = (state.firedCount || 0) + 1;
+      const dmg = state.sawActive ? 2 : 1;
+      state.sawActive = false;
+      const isSelf = shooter.id === target.id;
+
+      if (shell === 'live') {
+        target.hp = Math.max(0, target.hp - dmg);
+        if (target.hp === 0) target.alive = false;
+        setEvent('💥', `БОЕВОЙ (-${dmg} ХП)! ${shooter.name} выстрелил в ${isSelf ? 'СЕБЯ' : target.name}.`);
+      } else {
+        let extra = '';
+        if (shooter.roleId === 'burmaldak') {
+          if (isSelf) { shooter.hp = Math.min(shooter.maxHp, shooter.hp + 1); extra = ' [Бурмалдак: +1 ХП]'; }
+          else { shooter.hp = Math.max(0, shooter.hp - 1); if (shooter.hp === 0) shooter.alive = false; extra = ' [Бурмалдак: -1 ХП себе]'; }
+        }
+        setEvent('💨', `ХОЛОСТОЙ. ${shooter.name} → ${isSelf ? 'СЕБЯ' : target.name}.${extra}`);
+      }
+      sync();
+    }
+
+    function setLobbyBusy(busy) {
+      ['btnEnterDealer', 'btnEnterTable', 'btnEnterPlayer'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+      });
+    }
+
+    window.app = {
+      async enterDealer() {
+        clearErr();
+        setLobbyBusy(true);
+        try {
+          const code = (document.getElementById('inputRoomCode').value.trim() || 'GARAGE').toUpperCase();
+          const pin = document.getElementById('inputDealerPin').value.trim() || '1234';
+          isLocal = false;
+          const snap = await getDoc(roomRef(code));
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.pin && data.pin !== pin) return showErr('Неверный PIN-код Дилера для этой комнаты.');
+            state = Object.assign(createEmptyRoom(code, pin), data);
+          } else {
+            state = createEmptyRoom(code, pin);
+            await setDoc(roomRef(code), state);
+          }
+          session = { roomCode: code, mode: 'dealer', myPlayerId: 'dealer', dealerTab: 'table' };
+          subscribe(code);
+          enterUI();
+        } catch (e) {
+          showErr('Ошибка входа: ' + (e?.message || e));
+        } finally {
+          setLobbyBusy(false);
+        }
+      },
+
+      async enterTable() {
+        clearErr();
+        setLobbyBusy(true);
+        try {
+          const code = (document.getElementById('inputRoomCode').value.trim() || 'GARAGE').toUpperCase();
+          isLocal = false;
+          const snap = await getDoc(roomRef(code));
+          if (!snap.exists()) return showErr(`Комната «${code}» не найдена. Создайте её сначала из Панели Дилера.`);
+          state = Object.assign(createEmptyRoom(code, '1234'), snap.data());
+          session = { roomCode: code, mode: 'table', myPlayerId: 'table', dealerTab: 'table' };
+          subscribe(code);
+          enterUI();
+        } catch (e) {
+          showErr('Ошибка входа: ' + (e?.message || e));
+        } finally {
+          setLobbyBusy(false);
+        }
+      },
+
+      async enterPlayer() {
+        clearErr();
+        setLobbyBusy(true);
+        try {
+          const code = (document.getElementById('inputRoomCode').value.trim() || 'GARAGE').toUpperCase();
+          const name = document.getElementById('inputPlayerName').value.trim();
+          if (!name) return showErr('Введите ваше имя.');
+          isLocal = false;
+          const snap = await getDoc(roomRef(code));
+          if (!snap.exists()) return showErr(`Комната «${code}» не найдена.`);
+          state = Object.assign(createEmptyRoom(code, '1234'), snap.data());
+          state.players = Array.isArray(state.players) ? state.players : [];
+
+          const savedKey = `gs_pid_${code}`;
+          let pid = localStorage.getItem(savedKey);
+          let existing = pid ? state.players.find(p => p.id === pid) : null;
+          if (!existing) {
+            pid = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 900 + 100);
+            localStorage.setItem(savedKey, pid);
+            state.players.push({
+              id: pid, name, roleId: 'none', hp: 4, maxHp: 4, alive: true, cuffed: false,
+              roundWins: 0, superPoints: 0, cards: [], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0
+            });
+            if (!state.turnPlayerId) state.turnPlayerId = pid;
+            setEvent('🚪', `${name} подключился к столу.`);
+            await setDoc(roomRef(code), state);
+          }
+          session = { roomCode: code, mode: 'player', myPlayerId: pid, dealerTab: 'table' };
+          subscribe(code);
+          enterUI();
+        } catch (e) {
+          showErr('Ошибка входа: ' + (e?.message || e));
+        } finally {
+          setLobbyBusy(false);
+        }
+      },
+
+      startLocalDemo() {
+        isLocal = true;
+        state = createEmptyRoom('LOCAL', '1234');
+        state.players = [
+          { id: 'p1', name: 'Жека', roleId: 'burmaldak', hp: 4, maxHp: 4, alive: true, cuffed: false, roundWins: 0, superPoints: 0, cards: ['cig', 'lens'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0 },
+          { id: 'p2', name: 'Саня', roleId: 'punk', hp: 4, maxHp: 4, alive: true, cuffed: false, roundWins: 0, superPoints: 0, cards: ['beer', 'saw'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0 }
+        ];
+        state.chamber = ['live', 'blank', 'live'];
+        state.turnPlayerId = 'p1';
+        session = { roomCode: 'LOCAL', mode: 'dealer', myPlayerId: 'dealer', dealerTab: 'table' };
+        enterUI();
+      },
+
+      leaveToLobby() {
+        if (roomUnsub) roomUnsub();
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('lobbyScreen').classList.remove('hidden');
+      },
+
+      copyRoomCode() {
+        navigator.clipboard?.writeText(session.roomCode).catch(() => {});
+        showMsg('Код комнаты', session.roomCode);
+      },
+
+      setDealerTab(tab) {
+        session.dealerTab = tab;
+        document.querySelectorAll('.dtab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`dtab-${tab}`).classList.remove('hidden');
+        document.querySelectorAll('.dtab-btn').forEach(b => {
+          const active = b.dataset.dtab === tab;
+          b.className = active
+            ? 'dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-yellow-500 text-black'
+            : 'dtab-btn shrink-0 rounded-lg px-3 py-2 text-xs font-bold uppercase bg-zinc-900 text-zinc-300 border border-zinc-700';
+        });
+      },
+
+      setMode(m) { state.gameMode = m; setEvent('⚙️', m === 'traitor' ? 'Режим: ПОДКУПИВШИЙ ДИЛЕРА' : 'Режим: КЛАССИКА (3 раунда)'); sync(); },
+      changeRound(d) { state.round = Math.min(3, Math.max(1, state.round + d)); setEvent('🔄', `Начался раунд ${state.round}/3`); sync(); },
+      rollAnomaly() { const a = ANOMALIES[Math.floor(Math.random() * ANOMALIES.length)]; state.anomalyId = a.id; setEvent('☢️', `Аномалия: ${a.title}`); sync(); },
+      setAnomaly(id) { state.anomalyId = parseInt(id, 10) || 0; sync(); },
+      toggleCardsVisibility() { state.cardsVis = state.cardsVis === 'open' ? 'hidden' : 'open'; sync(); },
+      setChamberVisibility(v) { state.chamberVis = v; sync(); },
+      setTurn(pid) { state.turnPlayerId = pid; sync(); },
+      nextTurn() {
+        const alive = state.players.filter(p => p.alive);
+        if (!alive.length) return;
+        const i = alive.findIndex(p => p.id === state.turnPlayerId);
+        state.turnPlayerId = alive[(i + 1) % alive.length].id;
+        sync();
+      },
+      addShell(t) { state.chamber.push(t); sync(); },
+      toggleShellAt(i) { state.chamber[i] = state.chamber[i] === 'live' ? 'blank' : 'live'; sync(); },
+      shuffleChamber() {
+        for (let i = state.chamber.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.chamber[i], state.chamber[j]] = [state.chamber[j], state.chamber[i]];
+        }
+        setEvent('🔀', 'Патроны перемешаны.');
+        sync();
+      },
+      loadRandomChamber() {
+        const l = Math.max(0, parseInt(document.getElementById('dCfgLive').value, 10) || 0);
+        const b = Math.max(0, parseInt(document.getElementById('dCfgBlank').value, 10) || 0);
+        state.chamber = [...Array(l).fill('live'), ...Array(b).fill('blank')];
+        state.firedCount = 0;
+        this.shuffleChamber();
+      },
+      loadDoubles28() {
+        const arr = [];
+        for (let i = 0; i < 14; i++) { const t = i % 2 === 0 ? 'live' : 'blank'; arr.push(t, t); }
+        state.chamber = arr; state.firedCount = 0;
+        setEvent('⚡', 'Заряжены 28 патронов дублями по очереди!');
+        sync();
+      },
+      invertShell() {
+        if (!state.chamber.length) return;
+        state.chamber[0] = state.chamber[0] === 'live' ? 'blank' : 'live';
+        setEvent('⇄', 'Применён Инвертор!');
+        sync();
+      },
+      ejectShellBeer() {
+        if (!state.chamber.length) return;
+        const s = state.chamber.shift(); state.firedCount = (state.firedCount || 0) + 1;
+        setEvent('🍺', `Пиво: сброшен ${s === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`);
+        sync();
+      },
+      toggleSaw() { state.sawActive = !state.sawActive; setEvent('🪚', state.sawActive ? 'Ножовка активна (x2 урон)!' : 'Ножовка убрана.'); sync(); },
+      clearChamber() { state.chamber = []; state.firedCount = 0; state.sawActive = false; sync(); },
+      dealerFireShot() { executeShot(document.getElementById('dShooterSelect').value, document.getElementById('dTargetSelect').value); },
+
+      addBotPlayer() {
+        const n = state.players.length + 1;
+        state.players.push({
+          id: 'p_' + Date.now() + '_' + n, name: `Игрок ${n}`, roleId: 'none', hp: 4, maxHp: 4, alive: true, cuffed: false,
+          roundWins: 0, superPoints: 0, cards: [], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0
+        });
+        sync();
+      },
+      assignRandomRoles() {
+        const pool = ROLES.filter(r => r.id !== 'none');
+        state.players.forEach(p => { p.roleId = pool[Math.floor(Math.random() * pool.length)].id; });
+        setEvent('🎲', 'Дилер раздал случайные роли.');
+        sync();
+      },
+      updPlayer(pid, field, val) {
+        const p = state.players.find(x => x.id === pid);
+        if (!p) return;
+        p[field] = val;
+        if (field === 'hp') { p.hp = Math.max(0, val); p.alive = p.hp > 0; }
+        if (field === 'alive' && val && p.hp === 0) p.hp = 1;
+        sync();
+      },
+      giveCard(pid, cid) {
+        const p = state.players.find(x => x.id === pid);
+        if (!p || !cid) return;
+        p.cards.push(cid);
+        sync();
+      },
+      removeCard(pid, idx) {
+        const p = state.players.find(x => x.id === pid);
+        if (!p) return;
+        p.cards.splice(idx, 1);
+        sync();
+      },
+
+      sendPrivateMsg() {
+        const pid = document.getElementById('dMsgPlayer').value;
+        const txt = document.getElementById('dMsgInput').value.trim();
+        const p = state.players.find(x => x.id === pid);
+        if (!p || !txt) return;
+        p.pagerMsg = txt;
+        document.getElementById('dMsgInput').value = '';
+        sync();
+      },
+      sendCurrentShellToPlayer() {
+        const pid = document.getElementById('dMsgPlayer').value;
+        const p = state.players.find(x => x.id === pid);
+        if (!p || !state.chamber.length) return;
+        p.pagerMsg = `🔍 Лупа: текущий патрон — ${state.chamber[0] === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`;
+        sync();
+      },
+      rollPhoneMood() {
+        const moods = ['ПРАВДА', 'ПОЛУПРАВДА', 'ПОЛНЫЙ БРЕД', 'СДЕЛКА'];
+        showMsg('☎️ Настроение Дилера', moods[Math.floor(Math.random() * moods.length)]);
+      },
+      triggerGamble(type) {
+        if (type === 'rr') {
+          state.players.forEach(p => { if (p.alive) p.hp = 1; });
+          setEvent('⚡', 'Авантюра: 1 ХП Русская рулетка — всем живым по 1 ХП!');
+        } else {
+          state.players.forEach(p => {
+            if (p.alive) {
+              p.hp = Math.max(0, p.hp - 1);
+              if (p.hp === 0) p.alive = false;
+              p.cards.push(CARDS[Math.floor(Math.random() * CARDS.length)].id);
+            }
+          });
+          setEvent('⚡', 'Авантюра: всем +1 карта за -1 ХП!');
+        }
+        sync();
+      },
+      rollDice() { setEvent('🎲', `Кубик d6: выпало ${Math.floor(Math.random() * 6) + 1}`); sync(); },
+      flipCoin() { setEvent('🪙', `Монетка: ${Math.random() < 0.5 ? 'ОРЁЛ' : 'РЕШКА'}`); sync(); },
+      clearLog() { state.log = []; sync(); },
+
+      setTraitor(pid) { state.traitorId = pid; sync(); },
+      pickRandomTraitor() {
+        const alive = state.players.filter(p => p.alive);
+        if (!alive.length) return;
+        state.traitorId = alive[Math.floor(Math.random() * alive.length)].id;
+        sync();
+      },
+      clearVotes() { state.votes = {}; sync(); },
+      applyVotesOutcome() {
+        state.votes = state.votes || {};
+        const entries = Object.entries(state.votes);
+        if (!entries.length) return showMsg('Нет голосов', 'Ещё никто не проголосовал.');
+        const guessed = [], died = [];
+        entries.forEach(([voterId, targetId]) => {
+          const voter = state.players.find(p => p.id === voterId);
+          if (!voter || !voter.alive) return;
+          if (targetId === state.traitorId) guessed.push(voter.name);
+          else { voter.hp = 0; voter.alive = false; died.push(voter.name); }
+        });
+        state.votes = {};
+        setEvent(guessed.length ? '🕵️' : '💀', guessed.length
+          ? `Предатель раскрыт! Угадали: ${guessed.join(', ')}. Ошиблись: ${died.join(', ') || 'никто'}.`
+          : `Никто не угадал предателя! Погибли: ${died.join(', ')}.`);
+        sync();
+      },
+
+      dismissPager() {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        if (me) { me.pagerMsg = ''; sync(); }
+      },
+      useMyCard(idx) {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        if (!me || !me.alive) return;
+        const cid = me.cards[idx];
+        const card = CARDS.find(c => c.id === cid) || { icon: '🃏', name: cid };
+        me.cards.splice(idx, 1);
+        setEvent(card.icon, `${me.name} использовал карту «${card.name}»!`);
+        sync();
+      },
+      playerShootSelf() {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        if (me) { setEvent('🎯', `${me.name} целится в СЕБЯ (ожидает выстрела Дилера)`); sync(); }
+      },
+      playerShootTarget() {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        const t = state.players.find(p => p.id === document.getElementById('pTargetSelect').value);
+        if (me && t) { setEvent('💥', `${me.name} целится в ${t.name} (ожидает выстрела Дилера)`); sync(); }
+      },
+      playerRollDice() {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        setEvent('🎲', `${me ? me.name : 'Игрок'} бросил d6 → ${Math.floor(Math.random() * 6) + 1}`);
+        sync();
+      },
+      playerFlipCoin() {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        setEvent('🪙', `${me ? me.name : 'Игрок'} подкинул монетку → ${Math.random() < 0.5 ? 'ОРЁЛ' : 'РЕШКА'}`);
+        sync();
+      },
+      reportQuestDone() {
+        const me = state.players.find(p => p.id === session.myPlayerId);
+        if (me) { me.questStatus = 'done'; sync(); showMsg('Отправлено', 'Дилер увидит ваш отчёт в своей панели.'); }
+      },
+      openVoteModal() {
+        const sel = document.getElementById('voteTargetSelect');
+        sel.innerHTML = state.players.filter(p => p.alive && p.id !== session.myPlayerId)
+          .map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+        const m = document.getElementById('voteModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      },
+      closeVoteModal() {
+        document.getElementById('voteModal').classList.add('hidden');
+        document.getElementById('voteModal').classList.remove('flex');
+      },
+      submitPlayerVote() {
+        const tid = document.getElementById('voteTargetSelect').value;
+        state.votes = state.votes || {};
+        state.votes[session.myPlayerId] = tid;
+        this.closeVoteModal();
+        showMsg('Голос принят', 'Итог объявит Дилер в конце обоймы.');
+        sync();
+      }
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function render() {
+      document.getElementById('hdrRound').textContent = state.round;
+      document.getElementById('hdrModeText').textContent = state.gameMode === 'traitor' ? 'Подкупивший' : 'Классика';
+      if (session.mode === 'table') renderTable();
+      else if (session.mode === 'dealer') renderDealer();
+      else renderPlayer();
+    }
+
+    function renderTable() {
+      document.getElementById('tEventIcon').textContent = state.lastEvent?.icon || '🔫';
+      document.getElementById('tEventText').textContent = state.lastEvent?.text || '—';
+      document.getElementById('tSawBadge').classList.toggle('hidden', !state.sawActive);
+      const turnP = state.players.find(p => p.id === state.turnPlayerId);
+      document.getElementById('tTurnBadge').textContent = `Ход: ${turnP ? turnP.name : '—'}`;
+      document.getElementById('tModePill').textContent = state.gameMode === 'traitor' ? 'Подкупивший Дилера' : 'Классика 3 раунда';
+
+      const anom = ANOMALIES.find(a => a.id === state.anomalyId);
+      document.getElementById('tAnomalyTitle').textContent = anom ? anom.title : '— Без аномалии —';
+      document.getElementById('tAnomalyDesc').textContent = anom ? anom.desc : 'Дилер определяет правила на старт партии.';
+
+      const live = state.chamber.filter(s => s === 'live').length;
+      const blank = state.chamber.filter(s => s === 'blank').length;
+      document.getElementById('tLiveCount').textContent = state.chamberVis === 'blind' ? '?' : live;
+      document.getElementById('tBlankCount').textContent = state.chamberVis === 'blind' ? '?' : blank;
+      document.getElementById('tShellsLeft').textContent = state.chamber.length;
+      document.getElementById('tShellsFired').textContent = state.firedCount || 0;
+      document.getElementById('tChamberStateLabel').textContent =
+        state.chamberVis === 'open' ? 'ПОРЯДОК ОТКРЫТ' : state.chamberVis === 'blind' ? 'ПОЛНОСТЬЮ СКРЫТО' : 'ПОРЯДОК СКРЫТ';
+
+      document.getElementById('tChamberView').innerHTML = state.chamber.length
+        ? state.chamber.map(s => {
+            const cls = state.chamberVis === 'open' ? (s === 'live' ? 'shell-live' : 'shell-blank') : 'shell-unknown';
+            const lbl = state.chamberVis === 'open' ? (s === 'live' ? '●' : '○') : '?';
+            return `<div class="${cls} h-11 w-7 rounded flex items-center justify-center text-sm font-bold text-white">${lbl}</div>`;
+          }).join('')
+        : `<span class="text-sm text-zinc-500 italic">Патронник пуст</span>`;
+
+      document.getElementById('tPlayerCount').textContent = state.players.length;
+      document.getElementById('tPlayersGrid').innerHTML = state.players.map(p => {
+        const r = ROLES.find(x => x.id === p.roleId) || ROLES[0];
+        const isTurn = p.id === state.turnPlayerId;
+        return `
+          <div class="garage-card rounded-2xl p-4 space-y-2.5 ${!p.alive ? 'opacity-45 grayscale' : ''} ${isTurn ? 'ring-2 ring-yellow-400' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-display text-xl font-bold ${p.alive ? 'text-white' : 'text-red-400 line-through'}">${esc(p.name)}</div>
+                <div class="text-xs font-semibold text-yellow-400">${esc(r.name)}</div>
+              </div>
+              <div class="flex flex-col items-end gap-1 font-mono text-xs">
+                <span class="rounded bg-zinc-950 border border-zinc-700 px-2 py-0.5 text-yellow-300">🏆 ${p.roundWins}</span>
+                <span class="rounded bg-zinc-950 border border-purple-700/60 px-2 py-0.5 text-purple-300">⭐ ${p.superPoints}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-zinc-950/90 border border-zinc-800 rounded-xl px-3 py-2">
+              <div class="flex gap-1 flex-wrap">${Array.from({ length: Math.max(p.maxHp, p.hp) }).map((_, i) => `<span class="h-3.5 w-3.5 rounded-sm ${i < p.hp ? 'bg-red-600' : 'bg-zinc-800'}"></span>`).join('')}</div>
+              <span class="font-mono text-xs font-bold text-white">${p.hp}/${p.maxHp}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              ${p.cuffed ? `<span class="rounded bg-zinc-800 border border-zinc-500 px-2 py-0.5 font-bold">⛓️ Наручники</span>` : ''}
+              ${!p.alive ? `<span class="rounded bg-red-950 border border-red-600 px-2 py-0.5 font-bold text-red-300">💀 ВЫБЫЛ</span>` : ''}
+              <span class="rounded bg-zinc-900 border border-zinc-700 px-2 py-0.5 text-zinc-300">🃏 ${(p.cards || []).length}</span>
+              ${state.cardsVis === 'open' ? (p.cards || []).map(cid => {
+                const c = CARDS.find(x => x.id === cid) || { icon: '🃏' };
+                return `<span class="rounded bg-zinc-900 border border-yellow-700/50 px-1.5 py-0.5 text-[10px] text-yellow-200">${c.icon}</span>`;
+              }).join('') : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('tLogBox').innerHTML = state.log.map(l => `<div class="truncate">${esc(l)}</div>`).join('');
+    }
+
+    function renderDealer() {
+      document.getElementById('dRound').textContent = state.round;
+      document.getElementById('dModeClassic').className = state.gameMode === 'classic' ? 'rounded-xl py-3 text-xs font-bold uppercase bg-yellow-500 text-black' : 'rounded-xl py-3 text-xs font-bold uppercase bg-zinc-900 text-zinc-400 border border-zinc-700';
+      document.getElementById('dModeTraitor').className = state.gameMode === 'traitor' ? 'rounded-xl py-3 text-xs font-bold uppercase bg-red-600 text-white' : 'rounded-xl py-3 text-xs font-bold uppercase bg-zinc-900 text-zinc-400 border border-zinc-700';
+      document.getElementById('dBtnCardsVis').textContent = state.cardsVis === 'open' ? '👁 Карты игроков: ОТКРЫТЫ' : '🙈 Карты игроков: СКРЫТЫ';
+      document.getElementById('dChamberVis').value = state.chamberVis;
+      document.getElementById('dBtnSaw').className = state.sawActive ? 'rounded-xl border border-red-400 bg-red-600 py-3 font-bold text-white' : 'rounded-xl border border-red-500 bg-zinc-900 py-3 font-bold text-red-300';
+
+      const aSel = document.getElementById('dAnomalySelect');
+      aSel.innerHTML = `<option value="0">— Без аномалии —</option>` + ANOMALIES.map(a => `<option value="${a.id}" ${state.anomalyId === a.id ? 'selected' : ''}>${a.title}</option>`).join('');
+      const actA = ANOMALIES.find(a => a.id === state.anomalyId);
+      document.getElementById('dAnomalyDesc').textContent = actA ? actA.desc : 'Выберите аномалию вручную или случайно.';
+
+      document.getElementById('dChamberView').innerHTML = state.chamber.length
+        ? state.chamber.map((s, i) => `<button onclick="window.app.toggleShellAt(${i})" class="${s === 'live' ? 'shell-live' : 'shell-blank'} h-10 w-7 rounded flex items-center justify-center text-xs font-bold text-white ${i === 0 ? 'ring-2 ring-yellow-400' : ''}">${s === 'live' ? '●' : '○'}</button>`).join('')
+        : `<span class="text-xs text-zinc-500 italic">Лента пуста</span>`;
+
+      const pOpts = state.players.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      ['dTurnSelect', 'dShooterSelect', 'dTargetSelect', 'dMsgPlayer'].forEach(id => {
+        const el = document.getElementById(id);
+        const v = el.value;
+        el.innerHTML = pOpts;
+        if (id === 'dTurnSelect' && state.turnPlayerId) el.value = state.turnPlayerId;
+        else if (v && state.players.some(p => p.id === v)) el.value = v;
+      });
+      const trSel = document.getElementById('dTraitorSelect');
+      trSel.innerHTML = `<option value="">— Не назначен —</option>` + state.players.map(p => `<option value="${p.id}" ${state.traitorId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+
+      document.getElementById('dPlayerCount').textContent = state.players.length;
+      document.getElementById('dPlayersList').innerHTML = state.players.map(p => `
+        <div class="garage-card rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <strong class="font-display text-lg ${p.alive ? 'text-white' : 'text-red-400 line-through'}">${esc(p.name)}</strong>
+              ${state.traitorId === p.id ? `<span class="ml-1 rounded bg-red-800 px-1.5 py-0.5 text-[9px] font-bold text-white">ПОДКУПИВШИЙ</span>` : ''}
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="window.app.updPlayer('${p.id}', 'cuffed', ${!p.cuffed})" class="rounded-lg border px-2 py-1 text-xs ${p.cuffed ? 'border-yellow-500 bg-yellow-500/20 text-yellow-300' : 'border-zinc-700 bg-zinc-900'}">⛓️</button>
+              <button onclick="window.app.updPlayer('${p.id}', 'alive', ${!p.alive})" class="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs">${p.alive ? '💀' : '💚'}</button>
+            </div>
+          </div>
+
+          <select onchange="window.app.updPlayer('${p.id}', 'roleId', this.value)" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-2 py-1.5 text-xs text-yellow-300">
+            ${ROLES.map(r => `<option value="${r.id}" ${p.roleId === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
+          </select>
+
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-mono">
+            <div class="flex items-center justify-between rounded bg-zinc-950 border border-zinc-800 px-2 py-1">
+              <button onclick="window.app.updPlayer('${p.id}', 'hp', ${p.hp - 1})">-</button>
+              <span class="text-red-300">❤️${p.hp}</span>
+              <button onclick="window.app.updPlayer('${p.id}', 'hp', ${p.hp + 1})">+</button>
+            </div>
+            <div class="flex items-center justify-between rounded bg-zinc-950 border border-zinc-800 px-2 py-1">
+              <button onclick="window.app.updPlayer('${p.id}', 'roundWins', ${Math.max(0, p.roundWins - 1)})">-</button>
+              <span class="text-yellow-300">🏆${p.roundWins}</span>
+              <button onclick="window.app.updPlayer('${p.id}', 'roundWins', ${p.roundWins + 1})">+</button>
+            </div>
+            <div class="flex items-center justify-between rounded bg-zinc-950 border border-zinc-800 px-2 py-1">
+              <button onclick="window.app.updPlayer('${p.id}', 'superPoints', ${Math.max(0, p.superPoints - 1)})">-</button>
+              <span class="text-purple-300">⭐${p.superPoints}</span>
+              <button onclick="window.app.updPlayer('${p.id}', 'superPoints', ${p.superPoints + 1})">+</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1">
+            ${(p.cards || []).map((cid, idx) => {
+              const c = CARDS.find(x => x.id === cid) || { icon: '🃏', name: cid };
+              return `<button onclick="window.app.removeCard('${p.id}', ${idx})" class="rounded bg-zinc-950 border border-zinc-700 px-2 py-1 text-[10px]">${c.icon} ${c.name} ✕</button>`;
+            }).join('')}
+            <select onchange="if(this.value){window.app.giveCard('${p.id}', this.value); this.value='';}" class="rounded bg-zinc-950 border border-yellow-700/60 px-2 py-1 text-[10px] text-yellow-300">
+              <option value="">+ Карта</option>
+              ${CARDS.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="flex gap-1.5 items-center">
+            <input value="${esc(p.quest || '')}" onchange="window.app.updPlayer('${p.id}', 'quest', this.value)" placeholder="Тайное задание..." class="flex-1 rounded-lg bg-zinc-950 border border-zinc-700 px-2 py-1.5 text-xs text-white" />
+            ${p.questStatus === 'done' ? `<span class="text-[10px] font-bold text-amber-400">СДАЛ!</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      const vEntries = Object.entries(state.votes || {});
+      document.getElementById('dVotesList').innerHTML = vEntries.length
+        ? vEntries.map(([vid, tid]) => {
+            const v = state.players.find(p => p.id === vid)?.name || '?';
+            const t = state.players.find(p => p.id === tid)?.name || '?';
+            return `<div class="rounded bg-zinc-950 border border-zinc-800 px-2.5 py-1.5">${esc(v)} → <strong class="text-red-300">${esc(t)}</strong></div>`;
+          }).join('')
+        : `<span class="text-zinc-500 italic">Голосов пока нет</span>`;
+
+      document.getElementById('dLogBox').innerHTML = state.log.map(l => `<div class="border-b border-zinc-900 pb-1">${esc(l)}</div>`).join('');
+    }
+
+    function renderPlayer() {
+      const me = state.players.find(p => p.id === session.myPlayerId);
+      const anom = ANOMALIES.find(a => a.id === state.anomalyId);
+      document.getElementById('pAnomalyTitle').textContent = anom ? anom.title : '— Без аномалии —';
+      const live = state.chamber.filter(s => s === 'live').length;
+      const blank = state.chamber.filter(s => s === 'blank').length;
+      document.getElementById('pLiveCount').textContent = state.chamberVis === 'blind' ? '?' : live;
+      document.getElementById('pBlankCount').textContent = state.chamberVis === 'blind' ? '?' : blank;
+      document.getElementById('pShellsLeft').textContent = state.chamber.length;
+      const turnP = state.players.find(p => p.id === state.turnPlayerId);
+      document.getElementById('pTurnBadge').textContent = turnP ? (turnP.id === session.myPlayerId ? '🔥 ВАШ ХОД' : `Ход: ${turnP.name}`) : 'Ход: —';
+
+      if (me) {
+        document.getElementById('myNameDisplay').textContent = me.name;
+        const r = ROLES.find(x => x.id === me.roleId) || ROLES[0];
+        document.getElementById('myRoleName').textContent = r.name;
+        document.getElementById('myRoleDesc').textContent = r.desc;
+        document.getElementById('myWins').textContent = me.roundWins;
+        document.getElementById('mySuper').textContent = me.superPoints;
+        document.getElementById('myHpText').textContent = `${me.hp} / ${me.maxHp}`;
+        document.getElementById('myHpBar').innerHTML = Array.from({ length: Math.max(me.maxHp, me.hp) }).map((_, i) => `<span class="h-4 w-4 rounded-sm ${i < me.hp ? 'bg-red-600' : 'bg-zinc-800'}"></span>`).join('');
+        document.getElementById('myCuffedBadge').classList.toggle('hidden', !me.cuffed);
+        document.getElementById('myTraitorBadge').classList.toggle('hidden', !(state.gameMode === 'traitor' && state.traitorId === me.id));
+        document.getElementById('myPeacefulBadge').classList.toggle('hidden', !(state.gameMode === 'traitor' && state.traitorId && state.traitorId !== me.id));
+        document.getElementById('btnPlayerVote').classList.toggle('hidden', state.gameMode !== 'traitor');
+        document.getElementById('playerPagerBox').classList.toggle('hidden', !me.pagerMsg);
+        document.getElementById('playerPagerText').textContent = me.pagerMsg || '';
+        document.getElementById('myQuestBox').classList.toggle('hidden', !me.quest);
+        document.getElementById('myQuestText').textContent = me.quest || '';
+        const cards = me.cards || [];
+        document.getElementById('myCardsCount').textContent = `${cards.length} шт.`;
+        document.getElementById('myCardsGrid').innerHTML = cards.length
+          ? cards.map((cid, idx) => {
+              const c = CARDS.find(x => x.id === cid) || { icon: '🃏', name: cid, desc: '' };
+              return `<button onclick="window.app.useMyCard(${idx})" class="rounded-xl border border-yellow-500/60 bg-zinc-900 p-3 text-left active:scale-[0.98]"><div class="text-sm font-bold text-yellow-300">${c.icon} ${esc(c.name)}</div><div class="text-[10px] text-zinc-400 mt-0.5">${esc(c.desc)}</div></button>`;
+            }).join('')
+          : `<span class="text-xs text-zinc-500 italic">У вас нет карт</span>`;
+      }
+
+      const tSel = document.getElementById('pTargetSelect');
+      const prev = tSel.value;
+      tSel.innerHTML = state.players.filter(p => p.alive && p.id !== session.myPlayerId).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      if (prev) tSel.value = prev;
+    }
+  </script>
+</body>
+</html>
