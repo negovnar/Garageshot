@@ -123,7 +123,7 @@
       <p id="lobbyError" class="hidden text-center text-xs text-red-400 font-medium bg-red-950/40 border border-red-800/60 rounded-lg py-2 px-3"></p>
 
       <div class="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-        <span>Без лимита игроков • Realtime</span>
+        <span>Авто-карты + откат Дилера • Realtime</span>
         <button onclick="window.app.startLocalDemo()" class="text-zinc-400 underline hover:text-yellow-300">Локальный тест</button>
       </div>
     </div>
@@ -151,6 +151,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="hdrUndoBtn" onclick="window.app.undoLastAction()" class="hidden rounded-lg border border-amber-500/70 bg-amber-950/60 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-900/60 transition">
+            ↩️ Откат (<span id="hdrUndoCount">0</span>)
+          </button>
           <span class="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-mono">
             Р<strong id="hdrRound" class="text-yellow-400">1</strong>/3
           </span>
@@ -452,9 +455,14 @@
       </div>
 
       <div class="garage-card rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="font-display text-sm font-bold uppercase tracking-wider text-zinc-200">Мои карты</span>
-          <span id="myCardsCount" class="text-xs font-mono text-zinc-400">0 шт.</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-display text-sm font-bold uppercase tracking-wider text-zinc-200">Мои карты (авто-применение)</span>
+          <div class="flex items-center gap-2">
+            <select id="pCardTargetSelect" class="rounded-lg bg-zinc-950 border border-zinc-700 px-2 py-1 text-xs text-white">
+              <option value="">Цель (для ⛓️/🔦)</option>
+            </select>
+            <span id="myCardsCount" class="text-xs font-mono text-zinc-400">0 шт.</span>
+          </div>
         </div>
         <div id="myCardsGrid" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
       </div>
@@ -527,14 +535,14 @@
     ];
 
     const CARDS = [
-      { id: 'cig', name: 'Сигареты', icon: '🚬', desc: '+1 ХП' },
+      { id: 'cig', name: 'Сигареты', icon: '🚬', desc: '+1 ХП (аном. 4: d6)' },
       { id: 'phone', name: 'Телефон', icon: '☎️', desc: 'Запрос подсказки у Дилера' },
-      { id: 'inv', name: 'Инвертор', icon: '⇄', desc: 'Холостой ↔ Боевой' },
-      { id: 'lens', name: 'Лупа', icon: '🔍', desc: 'Посмотреть текущий патрон' },
-      { id: 'flash', name: 'Фонарик', icon: '🔦', desc: 'Забрать карту оппонента' },
-      { id: 'beer', name: 'Пиво', icon: '🍺', desc: 'Сбросить текущий патрон' },
-      { id: 'saw', name: 'Ножовка', icon: '🪚', desc: 'x2 урон за выстрел' },
-      { id: 'cuffs', name: 'Наручники', icon: '⛓️', desc: 'Оппонент пропускает ход' }
+      { id: 'inv', name: 'Инвертор', icon: '⇄', desc: 'Авто: Б ↔ Х в ленте' },
+      { id: 'lens', name: 'Лупа', icon: '🔍', desc: 'Авто: текущий патрон в пейджер' },
+      { id: 'flash', name: 'Фонарик', icon: '🔦', desc: 'Авто: своровать карту у цели' },
+      { id: 'beer', name: 'Пиво', icon: '🍺', desc: 'Авто: сбросить текущий патрон' },
+      { id: 'saw', name: 'Ножовка', icon: '🪚', desc: 'Авто: x2 урон на выстрел' },
+      { id: 'cuffs', name: 'Наручники', icon: '⛓️', desc: 'Авто: сковать цель' }
     ];
 
     const firebaseConfig = {
@@ -571,11 +579,29 @@
         lastEvent: { icon: '🔫', text: `Комната ${code} открыта. Ожидание Дилера...` },
         players: [],
         log: [`Комната ${code} создана.`],
+        undoStack: [],
         updatedAt: Date.now()
       };
     }
 
     const roomRef = (code) => doc(db, 'rooms', code);
+
+    function snapshotForUndo() {
+      const snap = {
+        gameMode: state.gameMode,
+        round: state.round,
+        anomalyId: state.anomalyId,
+        chamber: [...(state.chamber || [])],
+        firedCount: state.firedCount || 0,
+        sawActive: !!state.sawActive,
+        turnPlayerId: state.turnPlayerId || '',
+        traitorId: state.traitorId || '',
+        lastEvent: Object.assign({}, state.lastEvent || {}),
+        players: JSON.parse(JSON.stringify(state.players || [])),
+        log: [...(state.log || [])]
+      };
+      state.undoStack = [...(state.undoStack || []).slice(-14), snap];
+    }
 
     function showErr(msg) {
       const el = document.getElementById('lobbyError');
@@ -624,6 +650,7 @@
         state.players = Array.isArray(state.players) ? state.players : [];
         state.chamber = Array.isArray(state.chamber) ? state.chamber : [];
         state.log = Array.isArray(state.log) ? state.log : [];
+        state.undoStack = Array.isArray(state.undoStack) ? state.undoStack : [];
         render();
       }, (err) => {
         console.error(err);
@@ -637,6 +664,7 @@
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('hdrRoomBadge').textContent = session.roomCode;
       document.getElementById('hdrSyncBadge').textContent = isLocal ? '● локально' : '● онлайн';
+      document.getElementById('hdrUndoBtn').classList.toggle('hidden', session.mode !== 'dealer');
       document.getElementById('tableView').classList.toggle('hidden', session.mode !== 'table');
       document.getElementById('dealerView').classList.toggle('hidden', session.mode !== 'dealer');
       document.getElementById('playerView').classList.toggle('hidden', session.mode !== 'player');
@@ -651,6 +679,7 @@
       const target = state.players.find(p => p.id === tid);
       if (!shooter || !target) return;
 
+      snapshotForUndo();
       const shell = state.chamber.shift();
       state.firedCount = (state.firedCount || 0) + 1;
       const dmg = state.sawActive ? 2 : 1;
@@ -746,7 +775,7 @@
             localStorage.setItem(savedKey, pid);
             state.players.push({
               id: pid, name, roleId: 'none', hp: 4, maxHp: 4, alive: true, cuffed: false,
-              roundWins: 0, superPoints: 0, cards: [], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0
+              roundWins: 0, superPoints: 0, cards: ['inv', 'beer'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0
             });
             if (!state.turnPlayerId) state.turnPlayerId = pid;
             setEvent('🚪', `${name} подключился к столу.`);
@@ -766,8 +795,8 @@
         isLocal = true;
         state = createEmptyRoom('LOCAL', '1234');
         state.players = [
-          { id: 'p1', name: 'Жека', roleId: 'burmaldak', hp: 4, maxHp: 4, alive: true, cuffed: false, roundWins: 0, superPoints: 0, cards: ['cig', 'lens'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0 },
-          { id: 'p2', name: 'Саня', roleId: 'punk', hp: 4, maxHp: 4, alive: true, cuffed: false, roundWins: 0, superPoints: 0, cards: ['beer', 'saw'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0 }
+          { id: 'p1', name: 'Жека', roleId: 'burmaldak', hp: 4, maxHp: 4, alive: true, cuffed: false, roundWins: 0, superPoints: 0, cards: ['inv', 'lens', 'cig'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0 },
+          { id: 'p2', name: 'Саня', roleId: 'punk', hp: 4, maxHp: 4, alive: true, cuffed: false, roundWins: 0, superPoints: 0, cards: ['beer', 'saw', 'cuffs'], quest: '', questStatus: '', pagerMsg: '', cigsUsed: 0 }
         ];
         state.chamber = ['live', 'blank', 'live'];
         state.turnPlayerId = 'p1';
@@ -784,6 +813,24 @@
       copyRoomCode() {
         navigator.clipboard?.writeText(session.roomCode).catch(() => {});
         showMsg('Код комнаты', session.roomCode);
+      },
+
+      undoLastAction() {
+        const stack = state.undoStack || [];
+        if (!stack.length) return showMsg('Нечего откатывать', 'История действий пуста.');
+        const prev = stack.pop();
+        state.gameMode = prev.gameMode;
+        state.round = prev.round;
+        state.anomalyId = prev.anomalyId;
+        state.chamber = prev.chamber || [];
+        state.firedCount = prev.firedCount || 0;
+        state.sawActive = !!prev.sawActive;
+        state.turnPlayerId = prev.turnPlayerId || '';
+        state.traitorId = prev.traitorId || '';
+        state.lastEvent = prev.lastEvent || { icon: '↩️', text: 'Откат действия.' };
+        state.players = prev.players || [];
+        state.log = ['↩️ Дилер откатил последнее действие.', ...(prev.log || [])].slice(0, 40);
+        sync();
       },
 
       setDealerTab(tab) {
@@ -812,9 +859,10 @@
         state.turnPlayerId = alive[(i + 1) % alive.length].id;
         sync();
       },
-      addShell(t) { state.chamber.push(t); sync(); },
-      toggleShellAt(i) { state.chamber[i] = state.chamber[i] === 'live' ? 'blank' : 'live'; sync(); },
+      addShell(t) { snapshotForUndo(); state.chamber.push(t); sync(); },
+      toggleShellAt(i) { snapshotForUndo(); state.chamber[i] = state.chamber[i] === 'live' ? 'blank' : 'live'; sync(); },
       shuffleChamber() {
+        snapshotForUndo();
         for (let i = state.chamber.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [state.chamber[i], state.chamber[j]] = [state.chamber[j], state.chamber[i]];
@@ -823,13 +871,20 @@
         sync();
       },
       loadRandomChamber() {
+        snapshotForUndo();
         const l = Math.max(0, parseInt(document.getElementById('dCfgLive').value, 10) || 0);
         const b = Math.max(0, parseInt(document.getElementById('dCfgBlank').value, 10) || 0);
         state.chamber = [...Array(l).fill('live'), ...Array(b).fill('blank')];
         state.firedCount = 0;
-        this.shuffleChamber();
+        for (let i = state.chamber.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.chamber[i], state.chamber[j]] = [state.chamber[j], state.chamber[i]];
+        }
+        setEvent('🔀', 'Патронник заряжен случайно.');
+        sync();
       },
       loadDoubles28() {
+        snapshotForUndo();
         const arr = [];
         for (let i = 0; i < 14; i++) { const t = i % 2 === 0 ? 'live' : 'blank'; arr.push(t, t); }
         state.chamber = arr; state.firedCount = 0;
@@ -838,18 +893,20 @@
       },
       invertShell() {
         if (!state.chamber.length) return;
+        snapshotForUndo();
         state.chamber[0] = state.chamber[0] === 'live' ? 'blank' : 'live';
         setEvent('⇄', 'Применён Инвертор!');
         sync();
       },
       ejectShellBeer() {
         if (!state.chamber.length) return;
+        snapshotForUndo();
         const s = state.chamber.shift(); state.firedCount = (state.firedCount || 0) + 1;
         setEvent('🍺', `Пиво: сброшен ${s === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`);
         sync();
       },
-      toggleSaw() { state.sawActive = !state.sawActive; setEvent('🪚', state.sawActive ? 'Ножовка активна (x2 урон)!' : 'Ножовка убрана.'); sync(); },
-      clearChamber() { state.chamber = []; state.firedCount = 0; state.sawActive = false; sync(); },
+      toggleSaw() { snapshotForUndo(); state.sawActive = !state.sawActive; setEvent('🪚', state.sawActive ? 'Ножовка активна (x2 урон)!' : 'Ножовка убрана.'); sync(); },
+      clearChamber() { snapshotForUndo(); state.chamber = []; state.firedCount = 0; state.sawActive = false; sync(); },
       dealerFireShot() { executeShot(document.getElementById('dShooterSelect').value, document.getElementById('dTargetSelect').value); },
 
       addBotPlayer() {
@@ -908,6 +965,7 @@
         showMsg('☎️ Настроение Дилера', moods[Math.floor(Math.random() * moods.length)]);
       },
       triggerGamble(type) {
+        snapshotForUndo();
         if (type === 'rr') {
           state.players.forEach(p => { if (p.alive) p.hp = 1; });
           setEvent('⚡', 'Авантюра: 1 ХП Русская рулетка — всем живым по 1 ХП!');
@@ -939,6 +997,7 @@
         state.votes = state.votes || {};
         const entries = Object.entries(state.votes);
         if (!entries.length) return showMsg('Нет голосов', 'Ещё никто не проголосовал.');
+        snapshotForUndo();
         const guessed = [], died = [];
         entries.forEach(([voterId, targetId]) => {
           const voter = state.players.find(p => p.id === voterId);
@@ -957,23 +1016,97 @@
         const me = state.players.find(p => p.id === session.myPlayerId);
         if (me) { me.pagerMsg = ''; sync(); }
       },
+
       useMyCard(idx) {
         const me = state.players.find(p => p.id === session.myPlayerId);
         if (!me || !me.alive) return;
-        const cid = me.cards[idx];
-        const card = CARDS.find(c => c.id === cid) || { icon: '🃏', name: cid };
-        me.cards.splice(idx, 1);
-        setEvent(card.icon, `${me.name} использовал карту «${card.name}»!`);
+        const cards = me.cards || [];
+        const cid = cards[idx];
+        if (!cid) return;
+
+        snapshotForUndo();
+        cards.splice(idx, 1);
+        me.cards = cards;
+
+        const targetId = document.getElementById('pCardTargetSelect')?.value || '';
+        const target = state.players.find(p => p.id === targetId && p.id !== me.id);
+
+        if (cid === 'inv') {
+          if (!state.chamber.length) {
+            setEvent('⇄', `${me.name} нажал Инвертор (патронник пуст).`);
+          } else {
+            state.chamber[0] = state.chamber[0] === 'live' ? 'blank' : 'live';
+            setEvent('⇄', `${me.name} применил Инвертор — текущий патрон перевёрнут!`);
+          }
+        } else if (cid === 'beer') {
+          if (!state.chamber.length) {
+            setEvent('🍺', `${me.name} открыл Пиво (патронник пуст).`);
+          } else {
+            const popped = state.chamber.shift();
+            state.firedCount = (state.firedCount || 0) + 1;
+            setEvent('🍺', `${me.name} выпил Пиво и сбросил: ${popped === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`);
+          }
+        } else if (cid === 'saw') {
+          state.sawActive = true;
+          setEvent('🪚', `${me.name} достал Ножовку — следующий выстрел x2 урон!`);
+        } else if (cid === 'cig') {
+          me.cigsUsed = (me.cigsUsed || 0) + 1;
+          if (state.anomalyId === 4 && me.cigsUsed > 1) {
+            const roll = Math.floor(Math.random() * 6) + 1;
+            if (roll === 1) {
+              me.hp = 0; me.alive = false;
+              setEvent('🚬', `${me.name}: сверхкрепкие сигареты (d6=${roll}) — летальный исход!`);
+            } else if (roll === 2) {
+              me.hp = Math.max(0, me.hp - 1);
+              if (me.hp === 0) me.alive = false;
+              setEvent('🚬', `${me.name}: сверхкрепкие сигареты (d6=${roll}) — -1 ХП!`);
+            } else {
+              me.hp = Math.min(me.maxHp, me.hp + 1);
+              setEvent('🚬', `${me.name}: сверхкрепкие сигареты (d6=${roll}) — +1 ХП!`);
+            }
+          } else {
+            me.hp = Math.min(me.maxHp, me.hp + 1);
+            setEvent('🚬', `${me.name} выкурил Сигареты (+1 ХП).`);
+          }
+        } else if (cid === 'lens') {
+          const cur = state.chamber[0];
+          me.pagerMsg = cur
+            ? `🔍 Лупа: текущий патрон — ${cur === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`
+            : '🔍 Лупа: патронник пуст.';
+          setEvent('🔍', `${me.name} посмотрел в Лупу.`);
+        } else if (cid === 'cuffs') {
+          if (target) {
+            target.cuffed = true;
+            setEvent('⛓️', `${me.name} сковал ${target.name} Наручниками!`);
+          } else {
+            setEvent('⛓️', `${me.name} применил Наручники (цель не выбрана).`);
+          }
+        } else if (cid === 'flash') {
+          if (target && (target.cards || []).length && state.anomalyId !== 1 && state.anomalyId !== 2) {
+            const stolenIdx = Math.floor(Math.random() * target.cards.length);
+            const [stolen] = target.cards.splice(stolenIdx, 1);
+            me.cards.push(stolen);
+            const sCard = CARDS.find(c => c.id === stolen);
+            setEvent('🔦', `${me.name} Фонариком забрал карту у ${target.name} (${sCard ? sCard.name : stolen}).`);
+          } else {
+            setEvent('🔦', `${me.name} посветил Фонариком.`);
+          }
+        } else if (cid === 'phone') {
+          setEvent('☎️', `${me.name} звонит по Телефону (запрос к Дилеру).`);
+        } else {
+          setEvent('🃏', `${me.name} использовал карту: ${cid}`);
+        }
         sync();
       },
+
       playerShootSelf() {
         const me = state.players.find(p => p.id === session.myPlayerId);
-        if (me) { setEvent('🎯', `${me.name} целится в СЕБЯ (ожидает выстрела Дилера)`); sync(); }
+        if (me) { executeShot(me.id, me.id); }
       },
       playerShootTarget() {
         const me = state.players.find(p => p.id === session.myPlayerId);
-        const t = state.players.find(p => p.id === document.getElementById('pTargetSelect').value);
-        if (me && t) { setEvent('💥', `${me.name} целится в ${t.name} (ожидает выстрела Дилера)`); sync(); }
+        const tid = document.getElementById('pTargetSelect').value;
+        if (me && tid) { executeShot(me.id, tid); }
       },
       playerRollDice() {
         const me = state.players.find(p => p.id === session.myPlayerId);
@@ -1017,6 +1150,7 @@
     function render() {
       document.getElementById('hdrRound').textContent = state.round;
       document.getElementById('hdrModeText').textContent = state.gameMode === 'traitor' ? 'Подкупивший' : 'Классика';
+      document.getElementById('hdrUndoCount').textContent = (state.undoStack || []).length;
       if (session.mode === 'table') renderTable();
       else if (session.mode === 'dealer') renderDealer();
       else renderPlayer();
@@ -1220,10 +1354,16 @@
           : `<span class="text-xs text-zinc-500 italic">У вас нет карт</span>`;
       }
 
+      const others = state.players.filter(p => p.alive && p.id !== session.myPlayerId);
       const tSel = document.getElementById('pTargetSelect');
-      const prev = tSel.value;
-      tSel.innerHTML = state.players.filter(p => p.alive && p.id !== session.myPlayerId).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-      if (prev) tSel.value = prev;
+      const prevT = tSel.value;
+      tSel.innerHTML = others.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      if (prevT && others.some(p => p.id === prevT)) tSel.value = prevT;
+
+      const cSel = document.getElementById('pCardTargetSelect');
+      const prevC = cSel.value;
+      cSel.innerHTML = `<option value="">Цель (для ⛓️/🔦)</option>` + others.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      if (prevC && others.some(p => p.id === prevC)) cSel.value = prevC;
     }
   </script>
 </body>
