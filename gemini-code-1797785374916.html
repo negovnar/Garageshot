@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Гаражшот Рулет — Мультиплеер</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --panel: #15171c;
+      --panel-2: #1d2027;
+      --text: #eef0f4;
+      --muted: #9aa2b1;
+      --accent: #e09f3e;
+      --danger: #d9534f;
+      --ok: #38b000;
+      --border: #2b303b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 800; letter-spacing: .5px; color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #111; border-color: var(--accent); }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    main { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .shells { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .shell {
+      width: 22px; height: 34px; border-radius: 5px;
+      display: grid; place-items: center; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--panel-2);
+    }
+    .shell.live { background: #5c1d1d; border-color: var(--danger); }
+    .shell.blank { background: #1f3326; border-color: var(--ok); }
+    .blur { filter: blur(10px); user-select: none; }
+    .log { max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .log div { padding: 6px 8px; background: var(--panel-2); border-radius: 6px; }
+    .hidden { display: none !important; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tabs button.active { background: var(--accent); color: #111; }
+    .banner { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <span class="brand">ГАРАЖШОТ РУЛЕТ</span>
+      <span id="syncStatus" class="pill">не подключено</span>
+    </div>
+    <div class="row">
+      <button id="btnLeave" class="hidden">Выйти</button>
+      <button id="btnBlur" class="hidden">🙈 Блюр</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ЛОББИ -->
+    <section id="lobby" class="card" style="max-width:540px;margin:24px auto;width:100%;">
+      <h2 style="margin-top:0;">Вход в комнату</h2>
+      <div style="display:grid;gap:10px;">
+        <label class="muted">Режим</label>
+        <select id="roleSelect">
+          <option value="table">📺 Общий стол (стрим в Discord)</option>
+          <option value="dealer">🔒 Панель Дилера (телефон)</option>
+          <option value="player">🎯 Игрок (телефон / ПК)</option>
+        </select>
+
+        <label class="muted">Код комнаты</label>
+        <input id="roomInput" placeholder="Например: GARAGE" value="GARAGE" />
+
+        <div id="dealerFields" class="hidden" style="display:grid;gap:8px;">
+          <label class="muted">PIN Дилера</label>
+          <input id="pinInput" type="password" value="1234" />
+        </div>
+
+        <div id="playerFields" class="hidden" style="display:grid;gap:8px;">
+          <label class="muted">Твоё имя</label>
+          <input id="nameInput" placeholder="Никнейм" />
+        </div>
+
+        <button id="btnEnter" class="primary">Войти</button>
+      </div>
+    </section>
+
+    <!-- ОБЩИЙ СТОЛ -->
+    <section id="tableView" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div class="banner" id="tBanner">Ожидание хода...</div>
+          <div class="row">
+            <span class="pill" id="tMode"></span>
+            <span class="pill" id="tRound"></span>
+            <span class="pill" id="tAnomaly"></span>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:8px;">Патронник (осталось: <span id="tShellCount">0</span>)</div>
+        <div id="tShells" class="shells"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Игроки за столом</h3>
+        <div id="tPlayers" class="grid"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Лента событий</h3>
+        <div id="tLog" class="log"></div>
+      </div>
+    </section>
+
+    <!-- ПАНЕЛЬ ДИЛЕРА -->
+    <section id="dealerView" class="hidden">
+      <div id="dealerSecretWrap">
+        <div class="tabs">
+          <button data-dtab="dAmmo" class="active">Патронник</button>
+          <button data-dtab="dPlayers">Игроки и роли</button>
+          <button data-dtab="dMode">Режим и аномалия</button>
+          <button data-dtab="dPager">Пейджер и заметки</button>
+        </div>
+
+        <div id="dAmmo" class="card">
+          <h3 style="margin-top:0;">Управление лентой</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <button id="btnAddLive">+ Боевой</button>
+            <button id="btnAddBlank">+ Холостой</button>
+            <button id="btnLoad28" class="primary">28 дублями</button>
+            <button id="btnInvert">Инвертор (текущий)</button>
+            <button id="btnEjectBeer">Пиво (сброс)</button>
+            <button id="btnShootLive" class="danger">Выстрел: Боевой</button>
+            <button id="btnShootBlank">Выстрел: Холостой</button>
+          </div>
+          <div id="dShells" class="shells"></div>
+        </div>
+
+        <div id="dPlayers" class="card hidden">
+          <h3 style="margin-top:0;">Игроки, роли и карты</h3>
+          <div id="dPlayersList" class="grid"></div>
+        </div>
+
+        <div id="dMode" class="card hidden">
+          <h3 style="margin-top:0;">Режим, раунд и аномалия</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <select id="dModeSelect">
+              <option value="classic">Классика (3 раунда)</option>
+              <option value="traitor">Подкупивший Дилера</option>
+            </select>
+            <select id="dRoundSelect">
+              <option value="1">Раунд 1</option>
+              <option value="2">Раунд 2</option>
+              <option value="3">Раунд 3</option>
+            </select>
+            <button id="btnRollAnomaly" class="primary">Случайная аномалия</button>
+          </div>
+          <input id="dBannerInput" placeholder="Текст баннера на общий стол" style="width:100%;margin-bottom:8px;" />
+          <button id="btnSetBanner">Обновить баннер</button>
+        </div>
+
+        <div id="dPager" class="card hidden">
+          <h3 style="margin-top:0;">Личный пейджер и заметки</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="dPagerTarget"></select>
+            <input id="dPagerText" placeholder="Ответ Телефона / Лупы / квест" style="flex:1;" />
+            <button id="btnSendPager" class="primary">Отправить</button>
+          </div>
+          <textarea id="dNotes" rows="4" placeholder="Личные заметки Дилера..." style="width:100%;"></textarea>
+          <button id="btnSaveNotes" style="margin-top:6px;">Сохранить заметки</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ИГРОК -->
+    <section id="playerView" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 id="pName" style="margin:0;"></h2>
+            <div class="muted" id="pMeta"></div>
+          </div>
+          <div class="row">
+            <button id="pDice">🎲 d6</button>
+            <button id="pCoin">🪙 Монетка</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Твои карты</h3>
+        <div id="pCards" class="row"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Личный пейджер от Дилера</h3>
+        <div id="pInbox" class="log"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Голосование (конец обоймы)</h3>
+        <div class="row">
+          <select id="pVoteTarget"></select>
+          <button id="pSendVote" class="danger">Проголосовать</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJC9kOYw_QHoFcdP3G4u11PaxH1yE6Fv4",
+      authDomain: "garage-shot-a28d7.firebaseapp.com",
+      projectId: "garage-shot-a28d7",
+      storageBucket: "garage-shot-a28d7.firebasestorage.app",
+      messagingSenderId: "973015176968",
+      appId: "1:973015176968:web:c3f274d58840ef6055bebd"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const ANOMALIES = [
+      "1. Закрытые карты",
+      "2. Закрытые карты и патроны",
+      "3. Макс. ХП -1",
+      "4. Сверхкрепкие сигареты",
+      "5. Нет фонарика, ножовки и сигарет",
+      "6. Нет карт",
+      "7. Нет инвертора",
+      "8. Не стрелял в себя -> ХП/2",
+      "9. Бесконечный инвертор + монета"
+    ];
+    const CARDS = ["Сигареты", "Телефон", "Инвертор", "Лупа", "Фонарик", "Пиво", "Ножовка", "Наручники"];
+    const ROLES = ["Без роли", "Бурмалдак", "Пунк", "Наркоман", "Босс", "Карлик-карманник"];
+
+    let session = { role: null, room: "GARAGE", playerId: null, pin: "1234", unsub: null, blurred: false };
+    let latestState = null;
+
+    const $ = (id) => document.getElementById(id);
+    const roomRef = () => doc(db, "rooms", session.room);
+
+    function defaultRoom(pin) {
+      return {
+        pin: pin || "1234",
+        mode: "classic",
+        round: 1,
+        anomaly: ANOMALIES[0],
+        banner: "Комната открыта. Ждём игроков.",
+        shells: ["live", "blank", "live", "blank"],
+        players: {},
+        notes: "",
+        logs: ["Создана комната"]
+      };
+    }
+
+    $("roleSelect").onchange = () => {
+      const v = $("roleSelect").value;
+      $("dealerFields").classList.toggle("hidden", v !== "dealer");
+      $("playerFields").classList.toggle("hidden", v !== "player");
+    };
+    $("roleSelect").onchange();
+
+    $("btnBlur").onclick = () => {
+      session.blurred = !session.blurred;
+      $("dealerSecretWrap").classList.toggle("blur", session.blurred);
+    };
+
+    $("btnLeave").onclick = () => {
+      if (session.unsub) session.unsub();
+      session.role = null;
+      $("lobby").classList.remove("hidden");
+      $("tableView").classList.add("hidden");
+      $("dealerView").classList.add("hidden");
+      $("playerView").classList.add("hidden");
+      $("btnLeave").classList.add("hidden");
+      $("btnBlur").classList.add("hidden");
+      $("syncStatus").textContent = "не подключено";
+    };
+
+    $("btnEnter").onclick = async () => {
+      const role = $("roleSelect").value;
+      const room = ($("roomInput").value || "GARAGE").trim().toUpperCase();
+      const pin = ($("pinInput").value || "1234").trim();
+      const name = ($("nameInput").value || "").trim();
+
+      if (role === "player" && !name) return alert("Введи имя");
+
+      const ref = doc(db, "rooms", room);
+      const snap = await getDoc(ref);
+
+      if (role === "dealer") {
+        if (!snap.exists()) {
+          await setDoc(ref, defaultRoom(pin));
+        } else if (snap.data().pin && snap.data().pin !== pin) {
+          return alert("Неверный PIN Дилера");
+        }
+      } else if (!snap.exists()) {
+        return alert("Комната ещё не создана Дилером");
+      }
+
+      session.role = role;
+      session.room = room;
+      session.pin = pin;
+
+      if (role === "player") {
+        const pid = "p_" + name.toLowerCase().replace(/[^a-zа-я0-9]/gi, "_") + "_" + Math.floor(Math.random() * 90 + 10);
+        session.playerId = pid;
+        await updateDoc(ref, {
+          [`players.${pid}`]: {
+            name, hp: 4, maxHp: 4, role: "Без роли", cards: ["Лупа", "Пиво"],
+            wins: 0, superPoints: 0, traitor: false, inbox: [], vote: ""
+          },
+          logs: arrayUnion(`Вошёл игрок: ${name}`)
+        });
+      }
+
+      $("lobby").classList.add("hidden");
+      $("btnLeave").classList.remove("hidden");
+      if (role === "dealer") $("btnBlur").classList.remove("hidden");
+
+      $("tableView").classList.toggle("hidden", role !== "table");
+      $("dealerView").classList.toggle("hidden", role !== "dealer");
+      $("playerView").classList.toggle("hidden", role !== "player");
+
+      session.unsub = onSnapshot(ref, (d) => {
+        if (!d.exists()) return;
+        latestState = d.data();
+        $("syncStatus").textContent = `${room} • онлайн`;
+        renderAll(latestState);
+      });
+    };
+
+    async function pushLog(msg) {
+      await updateDoc(roomRef(), { logs: arrayUnion(msg), banner: msg });
+    }
+
+    function renderAll(st) {
+      if (session.role === "table") renderTable(st);
+      if (session.role === "dealer") renderDealer(st);
+      if (session.role === "player") renderPlayer(st);
+    }
+
+    function renderTable(st) {
+      $("tBanner").textContent = st.banner || "";
+      $("tMode").textContent = st.mode === "traitor" ? "Режим: Подкупивший Дилера" : "Режим: Классика (3 раунда)";
+      $("tRound").textContent = `Раунд ${st.round}/3`;
+      $("tAnomaly").textContent = st.anomaly || "";
+      $("tShellCount").textContent = (st.shells || []).length;
+      $("tShells").innerHTML = (st.shells || []).map(() => `<div class="shell">?</div>`).join("");
+
+      const players = Object.values(st.players || {});
+      $("tPlayers").innerHTML = players.map(p => `
+        <div class="card">
+          <strong>${esc(p.name)}</strong>
+          <div class="muted">ХП: ${p.hp}/${p.maxHp} • Побед: ${p.wins} • Сверх: ${p.superPoints}</div>
+          <div class="pill" style="margin-top:6px;">Карт: ${(p.cards || []).length}</div>
+        </div>
+      `).join("") || `<div class="muted">Пока никого нет</div>`;
+
+      $("tLog").innerHTML = (st.logs || []).slice().reverse().map(l => `<div>${esc(l)}</div>`).join("");
+    }
+
+    function renderDealer(st) {
+      $("dModeSelect").value = st.mode || "classic";
+      $("dRoundSelect").value = String(st.round || 1);
+      if (document.activeElement !== $("dNotes")) $("dNotes").value = st.notes || "";
+
+      $("dShells").innerHTML = (st.shells || []).map((s, i) => `
+        <div class="shell ${s}" title="Клик — переключить">${i === 0 ? "▶" : (s === "live" ? "Б" : "Х")}</div>
+      `).join("");
+      [...$("dShells").children].forEach((el, idx) => {
+        el.onclick = async () => {
+          const next = [...st.shells];
+          next[idx] = next[idx] === "live" ? "blank" : "live";
+          await updateDoc(roomRef(), { shells: next });
+        };
+      });
+
+      const entries = Object.entries(st.players || {});
+      $("dPlayersList").innerHTML = entries.map(([id, p]) => ` <div class="card"> <strong>${esc(p.name)}</strong> ${p.traitor ? '<span class="pill" style="color:#ff8585;">ПРЕДАТЕЛЬ</span>' : ""} <div class="row" style="margin:6px 0;"> <button onclick="window._hp('${id}',-1)">-1 ХП</button> <span>${p.hp}/${p.maxHp}</span> <button onclick="window._hp('${id}',1)">+1 ХП</button> </div> <select onchange="window._role('${id}',this.value)" style="width:100\%;margin-bottom:6px;"> ${ROLES.map(r => `<option ${p.role === r ? "selected" : ""}>${r}</option>`).join("")} </select> <div class="row" style="margin-bottom:6px;"> <button onclick="window._win('${id}')">+Победа</button> <button onclick="window._sp('${id}')">+Сверх-очко</button> <button onclick="window._traitor('${id}')">Предатель</button> </div> <div class="muted">Карты: ${(p.cards \vert{}\vert{} []).join(", ") \vert{}\vert{} "нет"}</div> <div class="row" style="margin-top:6px;"> <select id="addCard_${id}"> ${CARDS.map(c => `<option>${c}</option>`).join("")}
+            </select>
+            <button onclick="window._giveCard('${id}')">+Карта</button>
+          </div>
+          <div class="muted" style="margin-top:4px;">Голос: ${esc(p.vote || "—")}</div>
+        </div>
+      `).join("");
+
+      $("dPagerTarget").innerHTML = entries.map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join("");
+    }
+
+    function renderPlayer(st) {
+      const p = (st.players || {})[session.playerId];
+      if (!p) return;
+      $("pName").textContent = p.name;
+      $("pMeta").textContent = `ХП: ${p.hp}/${p.maxHp} • Роль: ${p.role} • Побед: ${p.wins} • Сверх-очки: ${p.superPoints}${p.traitor ? " • ТЫ ПОДКУПИВШИЙ ДИЛЕРА" : ""}`;
+      $("pCards").innerHTML = (p.cards || []).map((c, i) => `
+        <button onclick="window._useCard(${i})">${esc(c)}</button>
+      `).join("") || `<span class="muted">Карт нет</span>`;
+      $("pInbox").innerHTML = (p.inbox || []).slice().reverse().map(m => `<div>${esc(m)}</div>`).join("");
+
+      const others = Object.values(st.players || {}).filter(x => x.name !== p.name);
+      $("pVoteTarget").innerHTML = others.map(x => `<option>${esc(x.name)}</option>`).join("");
+    }
+
+    // Вкладки дилера
+    document.querySelectorAll("[data-dtab]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-dtab]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["dAmmo", "dPlayers", "dMode", "dPager"].forEach(id => $(id).classList.toggle("hidden", id !== btn.dataset.dtab));
+      };
+    });
+
+    // Действия дилера
+    $("btnAddLive").onclick = () => updateDoc(roomRef(), { shells: arrayUnion("live") });
+    $("btnAddBlank").onclick = () => updateDoc(roomRef(), { shells: arrayUnion("blank") });
+    $("btnLoad28").onclick = async () => {
+      const arr = [];
+      for (let i = 0; i < 14; i++) arr.push("live", "blank");
+      arr.sort(() => Math.random() - 0.5);
+      await updateDoc(roomRef(), { shells: arr });
+      await pushLog("Дилер зарядил 28 патронов дублями");
+    };
+    $("btnInvert").onclick = async () => {
+      if (!latestState?.shells?.length) return;
+      const next = [...latestState.shells];
+      next[0] = next[0] === "live" ? "blank" : "live";
+      await updateDoc(roomRef(), { shells: next });
+      await pushLog("Дилер перевернул текущий патрон");
+    };
+    $("btnEjectBeer").onclick = async () => {
+      if (!latestState?.shells?.length) return;
+      const [popped, ...rest] = latestState.shells;
+      await updateDoc(roomRef(), { shells: rest });
+      await pushLog(`Пиво выбросило патрон: ${popped === "live" ? "БОЕВОЙ" : "ХОЛОСТОЙ"}`);
+    };
+    $("btnShootLive").onclick = async () => {
+      const next = (latestState?.shells || []).slice(1);
+      await updateDoc(roomRef(), { shells: next });
+      await pushLog("💥 Выстрел: БОЕВОЙ!");
+    };
+    $("btnShootBlank").onclick = async () => {
+      const next = (latestState?.shells || []).slice(1);
+      await updateDoc(roomRef(), { shells: next });
+      await pushLog("💨 Выстрел: ХОЛОСТОЙ");
+    };
+    $("dModeSelect").onchange = (e) => updateDoc(roomRef(), { mode: e.target.value });
+    $("dRoundSelect").onchange = (e) => updateDoc(roomRef(), { round: Number(e.target.value) });
+    $("btnRollAnomaly").onclick = async () => {
+      const a = ANOMALIES[Math.floor(Math.random() * ANOMALIES.length)];
+      await updateDoc(roomRef(), { anomaly: a });
+      await pushLog(`Аномалия раунда: ${a}`);
+    };
+    $("btnSetBanner").onclick = () => updateDoc(roomRef(), { banner: $("dBannerInput").value });
+    $("btnSendPager").onclick = async () => {
+      const tid = $("dPagerTarget").value;
+      const txt = $("dPagerText").value.trim();
+      if (!tid || !txt) return;
+      await updateDoc(roomRef(), { [`players.${tid}.inbox`]: arrayUnion(txt) });
+      $("dPagerText").value = "";
+    };
+    $("btnSaveNotes").onclick = () => updateDoc(roomRef(), { notes: $("dNotes").value });
+
+    window._hp = async (id, d) => {
+      const p = latestState.players[id];
+      const hp = Math.max(0, Math.min(p.maxHp,
