@@ -69,6 +69,14 @@
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-banner { animation: pulseBanner 0.28s ease-out; }
+    @keyframes flashShake {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-6px, 3px) scale(1.02); }
+      40% { transform: translate(6px, -3px) scale(1.02); }
+      60% { transform: translate(-4px, -2px) scale(1.01); }
+      80% { transform: translate(4px, 2px) scale(1.01); }
+    }
+    .shot-shake { animation: flashShake 0.35s ease-in-out; }
   </style>
 </head>
 <body class="antialiased selection:bg-yellow-500/30 selection:text-yellow-200">
@@ -83,7 +91,7 @@
           </svg>
         </div>
         <h1 class="font-display text-3xl sm:text-4xl font-bold uppercase tracking-wider text-yellow-400">Гаражшот Рулет</h1>
-        <p class="text-[11px] sm:text-xs text-zinc-400 uppercase tracking-widest">Стол для Discord • Смартфон Дилера • Игроки без лимита</p>
+        <p class="text-[11px] sm:text-xs text-zinc-400 uppercase tracking-widest">Стол для Discord • Смартфон Дилера • Авто-карты + FX</p>
       </div>
 
       <div id="authStatus" class="text-center text-[11px] font-mono text-emerald-400 rounded-lg bg-zinc-950/80 border border-zinc-800 py-1.5">
@@ -123,7 +131,7 @@
       <p id="lobbyError" class="hidden text-center text-xs text-red-400 font-medium bg-red-950/40 border border-red-800/60 rounded-lg py-2 px-3"></p>
 
       <div class="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-        <span>Авто-карты + откат Дилера • Realtime</span>
+        <span>Авто-карты + откат + FX • Realtime</span>
         <button onclick="window.app.startLocalDemo()" class="text-zinc-400 underline hover:text-yellow-300">Локальный тест</button>
       </div>
     </div>
@@ -151,6 +159,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="hdrSoundBtn" onclick="window.app.toggleSound()" class="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:border-emerald-500 transition">
+            🔊 Звук
+          </button>
           <button id="hdrUndoBtn" onclick="window.app.undoLastAction()" class="hidden rounded-lg border border-amber-500/70 bg-amber-950/60 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-900/60 transition">
             ↩️ Откат (<span id="hdrUndoCount">0</span>)
           </button>
@@ -175,36 +186,51 @@
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button onclick="window.app.enableAudioBanner()" class="rounded-lg bg-emerald-950/90 border border-emerald-500 px-3 py-1 text-xs font-bold uppercase text-emerald-200 hover:bg-emerald-900">🔊 Включить звук стола</button>
           <span id="tSawBadge" class="hidden rounded-lg bg-red-900/90 border border-red-400 px-3 py-1 text-xs font-bold uppercase text-red-100 animate-pulse">🪚 Ножовка x2</span>
           <span id="tTurnBadge" class="rounded-lg bg-zinc-950 border border-yellow-500/50 px-3 py-1 font-display text-sm font-bold uppercase text-yellow-300">Ход: —</span>
         </div>
       </div>
 
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div class="garage-card rounded-2xl p-4 lg:col-span-6 flex flex-col justify-between">
+        <div class="garage-card rounded-2xl p-4 lg:col-span-4 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold uppercase tracking-widest text-amber-500">Активная аномалия</span>
               <span id="tModePill" class="rounded-full bg-zinc-900 border border-zinc-700 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-300">Классика 3 раунда</span>
             </div>
-            <h2 id="tAnomalyTitle" class="font-display text-2xl sm:text-3xl font-bold text-yellow-300 mt-1">— Без аномалии —</h2>
+            <h2 id="tAnomalyTitle" class="font-display text-2xl font-bold text-yellow-300 mt-1">— Без аномалии —</h2>
             <p id="tAnomalyDesc" class="text-sm text-zinc-300 mt-1.5 leading-relaxed">Дилер определяет правила на старт партии.</p>
           </div>
         </div>
 
-        <div class="garage-card-red rounded-2xl p-4 lg:col-span-6 flex flex-col justify-between">
+        <div class="garage-card-gold rounded-2xl p-3 lg:col-span-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-widest text-yellow-400 mb-1.5">
+            <span>🎬 Мини-экран выстрелов</span>
+            <button onclick="window.app.testShotFx('live')" class="rounded bg-zinc-900 border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-300 hover:text-white">Тест</button>
+          </div>
+          <div id="tableMonitorBox" class="relative h-36 w-full overflow-hidden rounded-xl border border-zinc-800 bg-black flex items-center justify-center">
+            <img id="tableMonitorImg" src="" alt="monitor" class="hidden h-full w-full object-cover" />
+            <div id="tableMonitorIdle" class="text-center px-3">
+              <div class="font-display text-lg uppercase text-zinc-500">Ожидание выстрела</div>
+              <div id="tableMonitorSub" class="text-[11px] font-mono text-zinc-600 mt-0.5">assets/shots/live1.gif • blank1.gif</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="garage-card-red rounded-2xl p-4 lg:col-span-4 flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-widest text-red-300">Патронник</span>
-            <div class="flex items-center gap-2 font-mono text-sm font-bold">
-              <span class="rounded-lg bg-red-950/90 border border-red-600/70 px-3 py-0.5 text-red-300">● Боевых: <span id="tLiveCount">0</span></span>
-              <span class="rounded-lg bg-blue-950/90 border border-blue-600/70 px-3 py-0.5 text-blue-300">○ Холостых: <span id="tBlankCount">0</span></span>
+            <div class="flex items-center gap-1.5 font-mono text-xs font-bold">
+              <span class="rounded-lg bg-red-950/90 border border-red-600/70 px-2.5 py-0.5 text-red-300">● <span id="tLiveCount">0</span></span>
+              <span class="rounded-lg bg-blue-950/90 border border-blue-600/70 px-2.5 py-0.5 text-blue-300">○ <span id="tBlankCount">0</span></span>
             </div>
           </div>
 
           <div id="tChamberView" class="my-3 flex flex-wrap items-center gap-2 min-h-[54px] rounded-xl bg-zinc-950/90 border border-zinc-800 p-3"></div>
 
           <div class="flex items-center justify-between text-xs text-zinc-400 font-mono">
-            <span>Осталось в ленте: <strong id="tShellsLeft" class="text-yellow-400">0</strong></span>
+            <span>Осталось: <strong id="tShellsLeft" class="text-yellow-400">0</strong></span>
             <span id="tChamberStateLabel" class="uppercase text-[10px] tracking-wider text-zinc-500">Порядок скрыт</span>
             <span>Выстрелено: <strong id="tShellsFired" class="text-zinc-200">0</strong></span>
           </div>
@@ -485,6 +511,21 @@
         </div>
       </div>
     </main>
+
+    <!-- ОБЩИЙ ОВЕРЛЕЙ ВЫСТРЕЛА (ДЛЯ ВСЕХ ЭКРАНОВ) -->
+    <div id="shotFxOverlay" class="pointer-events-none fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+      <div id="shotFxCard" class="garage-card-red w-full max-w-md overflow-hidden rounded-2xl border-2 border-red-500 shadow-[0_0_55px_rgba(220,38,38,0.6)]">
+        <div id="shotFxLabel" class="bg-red-950/95 px-4 py-2 text-center font-display text-xl font-bold uppercase tracking-wider text-red-200">ВЫСТРЕЛ</div>
+        <div class="relative h-64 w-full bg-black flex items-center justify-center">
+          <img id="shotFxGif" src="" alt="shot fx" class="h-full w-full object-cover" />
+          <div id="shotFxFallback" class="hidden text-center px-4">
+            <div id="shotFxFallbackIcon" class="text-6xl">💥</div>
+            <div class="mt-2 font-mono text-[11px] text-zinc-400">Положите гифки в assets/shots/</div>
+          </div>
+        </div>
+        <div id="shotFxCaption" class="px-4 py-2.5 text-center font-mono text-xs text-zinc-200"></div>
+      </div>
+    </div>
   </div>
 
   <!-- МОДАЛКА ГОЛОСОВАНИЯ -->
@@ -545,6 +586,18 @@
       { id: 'cuffs', name: 'Наручники', icon: '⛓️', desc: 'Авто: сковать цель' }
     ];
 
+    const SHOT_GIFS = {
+      live: [
+        'assets/shots/live1.gif',
+        'assets/shots/live2.gif',
+        'assets/shots/live3.gif'
+      ],
+      blank: [
+        'assets/shots/blank1.gif',
+        'assets/shots/blank2.gif'
+      ]
+    };
+
     const firebaseConfig = {
       apiKey: "AIzaSyDJC9kOYw_QHoFcdP3G4u11PaxH1yE6Fv4",
       authDomain: "garage-shot-a28d7.firebaseapp.com",
@@ -560,6 +613,70 @@
     let roomUnsub = null, isLocal = false;
     let session = { roomCode: '', mode: 'table', myPlayerId: '', dealerTab: 'table' };
     let state = createEmptyRoom('GARAGE', '1234');
+    let seenShotSeq = 0;
+    let fxTimer = null;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playShotSound(kind) {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      if (kind === 'blank') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.08);
+        return;
+      }
+
+      const len = Math.floor(audioCtx.sampleRate * 0.3);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.065));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2800, now);
+      filter.frequency.exponentialRampToValueAtTime(300, now + 0.28);
+
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(0.65, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      noise.connect(filter).connect(nGain).connect(audioCtx.destination);
+      noise.start(now);
+
+      const punch = audioCtx.createOscillator();
+      const pGain = audioCtx.createGain();
+      punch.type = 'sine';
+      punch.frequency.setValueAtTime(155, now);
+      punch.frequency.exponentialRampToValueAtTime(34, now + 0.19);
+      pGain.gain.setValueAtTime(0.5, now);
+      pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+      punch.connect(pGain).connect(audioCtx.destination);
+      punch.start(now); punch.stop(now + 0.22);
+    }
 
     function createEmptyRoom(code, pin) {
       return {
@@ -576,6 +693,8 @@
         turnPlayerId: '',
         traitorId: '',
         votes: {},
+        shotSeq: 0,
+        lastShot: null,
         lastEvent: { icon: '🔫', text: `Комната ${code} открыта. Ожидание Дилера...` },
         players: [],
         log: [`Комната ${code} создана.`],
@@ -631,6 +750,57 @@
       if (state.log.length > 40) state.log.pop();
     }
 
+    function triggerShotFx(shot, force = false) {
+      if (!shot || !shot.seq) return;
+      if (!force && shot.seq <= seenShotSeq) return;
+      seenShotSeq = shot.seq;
+      playShotSound(shot.kind);
+
+      const url = `${shot.gifUrl}${shot.gifUrl.includes('?') ? '&' : '?'}r=${shot.seq}`;
+      const isLive = shot.kind === 'live';
+
+      // Мини-экран на Общем столе
+      const monImg = document.getElementById('tableMonitorImg');
+      const monIdle = document.getElementById('tableMonitorIdle');
+      if (monImg && monIdle) {
+        monImg.onload = () => { monImg.classList.remove('hidden'); monIdle.classList.add('hidden'); };
+        monImg.onerror = () => { monImg.classList.add('hidden'); monIdle.classList.remove('hidden'); document.getElementById('tableMonitorSub').textContent = `${isLive ? '💥 БОЕВОЙ' : '💨 ХОЛОСТОЙ'} • ${shot.text || ''}`; };
+        monImg.src = url;
+      }
+
+      // Общий оверлей для всех игроков и стола
+      const ov = document.getElementById('shotFxOverlay');
+      const card = document.getElementById('shotFxCard');
+      const gif = document.getElementById('shotFxGif');
+      const fb = document.getElementById('shotFxFallback');
+      const fbIcon = document.getElementById('shotFxFallbackIcon');
+      const lbl = document.getElementById('shotFxLabel');
+      const cap = document.getElementById('shotFxCaption');
+      if (!ov || !gif) return;
+
+      lbl.textContent = isLive ? '💥 БОЕВОЙ' : '💨 ХОЛОСТОЙ';
+      cap.textContent = shot.text || '';
+      fbIcon.textContent = isLive ? '💥' : '💨';
+      fb.classList.add('hidden');
+      gif.classList.remove('hidden');
+      gif.onload = () => { fb.classList.add('hidden'); gif.classList.remove('hidden'); };
+      gif.onerror = () => { gif.classList.add('hidden'); fb.classList.remove('hidden'); };
+      gif.src = url;
+
+      card.classList.remove('shot-shake');
+      void card.offsetWidth;
+      card.classList.add('shot-shake');
+
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+
+      clearTimeout(fxTimer);
+      fxTimer = setTimeout(() => {
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+      }, 2600);
+    }
+
     async function sync() {
       state.updatedAt = Date.now();
       if (isLocal) { render(); return; }
@@ -659,6 +829,7 @@
     }
 
     function enterUI() {
+      unlockAudio();
       clearErr();
       document.getElementById('lobbyScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
@@ -670,7 +841,20 @@
       document.getElementById('playerView').classList.toggle('hidden', session.mode !== 'player');
       document.getElementById('hdrRoleBadge').textContent =
         session.mode === 'dealer' ? '🔒 ДИЛЕР' : session.mode === 'table' ? '📺 СТОЛ' : '🎯 ИГРОК';
+      if (state.shotSeq) seenShotSeq = state.shotSeq;
       render();
+    }
+
+    function recordShotFx(kind, text) {
+      const pool = SHOT_GIFS[kind] || SHOT_GIFS.live;
+      state.shotSeq = (state.shotSeq || 0) + 1;
+      state.lastShot = {
+        seq: state.shotSeq,
+        kind,
+        gifUrl: pool[Math.floor(Math.random() * pool.length)],
+        text,
+        at: Date.now()
+      };
     }
 
     function executeShot(sid, tid) {
@@ -685,19 +869,21 @@
       const dmg = state.sawActive ? 2 : 1;
       state.sawActive = false;
       const isSelf = shooter.id === target.id;
+      const label = `${shooter.name} → ${isSelf ? 'СЕБЯ' : target.name}`;
 
       if (shell === 'live') {
         target.hp = Math.max(0, target.hp - dmg);
         if (target.hp === 0) target.alive = false;
-        setEvent('💥', `БОЕВОЙ (-${dmg} ХП)! ${shooter.name} выстрелил в ${isSelf ? 'СЕБЯ' : target.name}.`);
+        setEvent('💥', `БОЕВОЙ (-${dmg} ХП)! ${label}.`);
       } else {
         let extra = '';
         if (shooter.roleId === 'burmaldak') {
           if (isSelf) { shooter.hp = Math.min(shooter.maxHp, shooter.hp + 1); extra = ' [Бурмалдак: +1 ХП]'; }
           else { shooter.hp = Math.max(0, shooter.hp - 1); if (shooter.hp === 0) shooter.alive = false; extra = ' [Бурмалдак: -1 ХП себе]'; }
         }
-        setEvent('💨', `ХОЛОСТОЙ. ${shooter.name} → ${isSelf ? 'СЕБЯ' : target.name}.${extra}`);
+        setEvent('💨', `ХОЛОСТОЙ. ${label}.${extra}`);
       }
+      recordShotFx(shell, label);
       sync();
     }
 
@@ -709,6 +895,30 @@
     }
 
     window.app = {
+      toggleSound() {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) unlockAudio();
+        const btn = document.getElementById('hdrSoundBtn');
+        btn.textContent = soundEnabled ? '🔊 Звук' : '🔇 Без звука';
+        btn.className = soundEnabled
+          ? 'rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:border-emerald-500 transition'
+          : 'rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-bold text-zinc-500 transition';
+      },
+      enableAudioBanner() {
+        soundEnabled = true;
+        unlockAudio();
+        playShotSound('blank');
+      },
+      testShotFx(kind) {
+        unlockAudio();
+        triggerShotFx({
+          seq: Date.now(),
+          kind,
+          gifUrl: SHOT_GIFS[kind][0],
+          text: kind === 'live' ? 'Тест боевого выстрела' : 'Тест холостого щелчка'
+        }, true);
+      },
+
       async enterDealer() {
         clearErr();
         setLobbyBusy(true);
@@ -903,6 +1113,7 @@
         snapshotForUndo();
         const s = state.chamber.shift(); state.firedCount = (state.firedCount || 0) + 1;
         setEvent('🍺', `Пиво: сброшен ${s === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`);
+        recordShotFx(s, `Сброс пивом: ${s === 'live' ? 'БОЕВОЙ' : 'ХОЛОСТОЙ'}`);
         sync();
       },
       toggleSaw() { snapshotForUndo(); state.sawActive = !state.sawActive; setEvent('🪚', state.sawActive ? 'Ножовка активна (x2 урон)!' : 'Ножовка убрана.'); sync(); },
@@ -1045,6 +1256,7 @@
             const popped = state.chamber.shift();
             state.firedCount = (state.firedCount || 0) + 1;
             setEvent('🍺', `${me.name} выпил Пиво и сбросил: ${popped === 'live' ? 'БОЕВОЙ ●' : 'ХОЛОСТОЙ ○'}`);
+            recordShotFx(popped, `Пиво (${me.name}): ${popped === 'live' ? 'БОЕВОЙ' : 'ХОЛОСТОЙ'}`);
           }
         } else if (cid === 'saw') {
           state.sawActive = true;
@@ -1151,6 +1363,7 @@
       document.getElementById('hdrRound').textContent = state.round;
       document.getElementById('hdrModeText').textContent = state.gameMode === 'traitor' ? 'Подкупивший' : 'Классика';
       document.getElementById('hdrUndoCount').textContent = (state.undoStack || []).length;
+      if (state.lastShot) triggerShotFx(state.lastShot, false);
       if (session.mode === 'table') renderTable();
       else if (session.mode === 'dealer') renderDealer();
       else renderPlayer();
